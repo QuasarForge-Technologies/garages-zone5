@@ -1,0 +1,25 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root { color-scheme: light; }
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: #f6f8fb; color: #14213d; font-family: Arial, Helvetica, sans-serif; }
+button, input, select, textarea { font: inherit; }
+button, a { -webkit-tap-highlight-color: transparent; }
+::selection { background: #dbe7ff; color: #14213d; }
+:focus-visible { outline: 3px solid rgba(36, 89, 224, .34); outline-offset: 2px; }
+
+.landing-grid {
+  background-image: linear-gradient(rgba(36, 89, 224, .045) 1px, transparent 1px), linear-gradient(90deg, rgba(36, 89, 224, .045) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: linear-gradient(to bottom, black, transparent 92%);
+}
+.chart-grid { background-image: linear-gradient(to bottom, #edf0f5 1px, transparent 1px); background-size: 100% 25%; }
+.scrollbar-hidden::-webkit-scrollbar { display: none; }
+.scrollbar-hidden { scrollbar-width: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}

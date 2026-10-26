@@ -1,0 +1,38 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: #18251e;
+  background: #f5f7f4;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+* { box-sizing: border-box; }
+html { min-width: 320px; scroll-behavior: smooth; }
+body { min-width: 320px; margin: 0; background: #f5f7f4; }
+button, input, select, textarea { font: inherit; }
+button, a { -webkit-tap-highlight-color: transparent; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid rgba(23, 107, 72, .28); outline-offset: 2px; }
+::selection { color: #10251d; background: #d7eadc; }
+
+.kente-rule {
+  background: repeating-linear-gradient(90deg, #d44538 0 8px, #e6b94f 8px 16px, #176b48 16px 24px, #1e3a6d 24px 32px);
+}
+
+.print-receipt { display: none !important; }
+@media print {
+  @page { size: A4; margin: 18mm; }
+  body.printing { background: #fff; }
+  body.printing .app-shell { display: none !important; }
+  body.printing .print-receipt { display: block !important; }
+  body.printing * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}

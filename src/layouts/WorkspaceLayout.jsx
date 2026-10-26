@@ -1,0 +1,70 @@
+import { useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { NavLink, Outlet, useLocation } from "react-router-dom";
+import { Activity, Bell, ChevronRight, CircleDollarSign, ClipboardCheck, FileBarChart2, Grid2X2, Landmark, Menu, ShieldCheck, Users, Wrench, X } from "lucide-react";
+import { useAssociation } from "../hooks/AssociationProvider";
+import { ToastViewport } from "../components/ui";
+
+const navigation = [
+  { title: "Workspace", items: [
+    { to: "/dashboard", label: "Overview", icon: Grid2X2 },
+    { to: "/members", label: "Members", icon: Users },
+    { to: "/applications", label: "Applications", icon: ClipboardCheck },
+    { to: "/workshops", label: "Workshops", icon: Wrench },
+  ] },
+  { title: "Association", items: [
+    { to: "/land", label: "Land & plots", icon: Landmark },
+    { to: "/finance", label: "Finance", icon: CircleDollarSign },
+    { to: "/next-of-kin", label: "Next of kin", icon: ShieldCheck },
+  ] },
+  { title: "Insights", items: [
+    { to: "/reports", label: "Reports", icon: FileBarChart2 },
+    { to: "/activity", label: "Activity log", icon: Activity },
+    { to: "/settings", label: "Settings", icon: Bell },
+  ] },
+];
+
+const pageLabels = Object.fromEntries(navigation.flatMap((group) => group.items.map(({ to, label }) => [to, label])));
+pageLabels["/activity"] = "Activity log";
+pageLabels["/settings"] = "Settings";
+
+function Brand() {
+  return <NavLink to="/dashboard" className="flex items-center gap-3" aria-label="GNAG Zone 5 workspace home">
+    <img src="/gnag-zone5-logo.png" alt="" className="h-10 w-10 rounded-full border border-white/20 bg-white object-contain" />
+    <span className="min-w-0"><span className="block text-sm font-bold tracking-wide text-white">GNAG <span className="text-[#e6b94f]">ZONE 5</span></span><span className="mt-0.5 block text-[10px] text-emerald-100/70">Association workspace</span></span>
+  </NavLink>;
+}
+
+function Sidebar({ onNavigate, onClose }) {
+  return <aside className="flex h-full w-[264px] shrink-0 flex-col bg-[#10251d] text-white">
+    <div className="flex h-[76px] items-center justify-between border-b border-white/10 px-5"><Brand /><button onClick={onClose} className="rounded-lg p-2 text-white/60 hover:bg-white/10 lg:hidden" aria-label="Close navigation"><X size={18} /></button></div>
+    <nav aria-label="Workspace navigation" className="scrollbar-hidden flex-1 overflow-y-auto px-3 pb-5">
+      {navigation.map((group) => <div key={group.title} className="mb-6"><p className="mb-2 px-3 text-[9px] font-bold uppercase tracking-[.16em] text-emerald-100/45">{group.title}</p><div className="space-y-1">{group.items.map(({ to, label, icon: Icon }) => <NavLink key={to} to={to} onClick={() => { onNavigate?.(); onClose?.(); }} className={({ isActive }) => `flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-medium transition ${isActive ? "bg-white text-[#143326] shadow-sm" : "text-white/70 hover:bg-white/10 hover:text-white"}`}><Icon size={17} strokeWidth={1.8} /><span>{label}</span></NavLink>)}</div></div>)}
+    </nav>
+    <div className="border-t border-white/10 px-5 py-4"><div className="kente-rule mb-3 h-1 rounded-full opacity-75" /><p className="text-[10px] leading-5 text-emerald-100/55">Local workspace · records stay on this device</p></div>
+  </aside>;
+}
+
+export default function WorkspaceLayout() {
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const location = useLocation();
+  const { toasts, dismissToast } = useAssociation();
+  const title = pageLabels[location.pathname] ?? "Association workspace";
+
+  return <div className="app-shell min-h-screen bg-canvas lg:flex">
+    <div className="hidden lg:fixed lg:inset-y-0 lg:flex"><Sidebar /></div>
+    <AnimatePresence>{mobileOpen && <motion.div className="fixed inset-0 z-50 flex lg:hidden" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+      <motion.div className="absolute inset-0 bg-slate-950/45" onClick={() => setMobileOpen(false)} />
+      <motion.div className="relative h-full" initial={{ x: -280 }} animate={{ x: 0 }} exit={{ x: -280 }} transition={{ duration: .2 }}><Sidebar onClose={() => setMobileOpen(false)} /></motion.div>
+    </motion.div>}</AnimatePresence>
+    <div className="min-w-0 flex-1 lg:ml-[264px]">
+      <header className="sticky top-0 z-30 flex h-[70px] items-center justify-between border-b border-line bg-white/95 px-4 backdrop-blur sm:px-7">
+        <div className="flex min-w-0 items-center gap-3"><button onClick={() => setMobileOpen(true)} aria-label="Open navigation" className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 lg:hidden"><Menu size={19} /></button><div className="hidden items-center gap-2 text-xs text-slate-400 sm:flex"><span>Workspace</span><ChevronRight size={13} /><span className="truncate font-medium text-slate-700">{title}</span></div><div className="sm:hidden"><p className="text-sm font-semibold">{title}</p><p className="text-[10px] text-slate-400">GNAG Zone 5 · Local workspace</p></div></div>
+        <span className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-[10px] font-semibold text-amber-800">LOCAL STORAGE ONLY</span>
+      </header>
+      <main className="mx-auto w-full max-w-[1480px] px-4 pb-12 pt-6 sm:px-7 sm:pt-8 lg:px-9"><Outlet /></main>
+      <footer className="flex items-center justify-between gap-3 border-t border-line px-4 py-4 text-[10px] text-slate-400 sm:px-7 lg:px-9"><span>National Association of Garages · Zone 5 Ghana</span><span className="hidden sm:inline">This browser workspace is not shared or access-controlled</span><div className="kente-rule h-1 w-20 rounded-full" /></footer>
+    </div>
+    <ToastViewport toasts={toasts} onDismiss={dismissToast} />
+  </div>;
+}

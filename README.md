@@ -1,10 +1,6 @@
-# MechanicsText
+# GNAG Zone 5 Association Workspace
 
-MechanicsText is a responsive public website and browser-based management workspace for the **National Association of Garages, Zone 5, Ghana**. Its public information architecture includes the homepage, About, Events, Gallery, Executives and Contact. The separate workspace preview provides linked membership, applications, workshops, land, bills, payment records, documents, requests, announcements, reports and public-content management.
-
-The association directory and workspace data are fictional starter records. Public event coverage links to cited reporting, and the current Zone 5 executive roster remains unverified until the association provides confirmed details.
-
-This release is frontend-only. Changes are stored in the current browser; there is no authentication, shared server storage, legal ownership verification, real payment processing, or server-side file upload. Public visitors can browse event and executive information but cannot edit it. Event, executive and gallery management are in the admin workspace preview, where changes remain local to that browser and are not official or shared. Do not use it for sensitive or live association records until a secured backend is connected.
+A responsive frontend-only association workspace built with React, Vite, JavaScript, Tailwind CSS, React Router, Framer Motion and Lucide React. It starts with an empty workspace and stores records in the current browser's LocalStorage.
 
 ## Run locally
 
@@ -13,48 +9,33 @@ npm install
 npm run dev
 ```
 
-Public website routes:
+Create a production build with `npm run build`, or preview that build with `npm run preview`.
 
-- `/` — Association website homepage
-- `/about` — Association overview and publicly reported sector priorities
-- `/events` — Read-only event announcements and sourced historical coverage
-- `/gallery` — Read-only association photographs; displays an honest curation state until verified images are added
-- `/executives` — Read-only Zone 5 executive directory with clearly labeled historical national references
-- `/contact` — Official GNAG contact link and an explicit note where Zone 5 details have not been verified
+## Workspace pages
 
-Workspace routes share client-side state, an administration sidebar, and responsive member navigation:
+- `/dashboard` — Membership, application, revenue, outstanding-bill and plot summaries
+- `/members` — Search, sort, paginate, register, edit, export and remove member records
+- `/applications` — Submit applications; review, approve, request corrections or reject with a reason
+- `/workshops` — Maintain workshop services, specializations, qualifications and locations
+- `/finance` — Create dues, levies, rent and other bills; record manual payment entries and print unique receipts
+- `/land` — Maintain land and plot inventory, allocation history, and document references
+- `/next-of-kin` — View and update emergency contacts linked to member profiles
+- `/reports` — Filter and export membership reports with custom date ranges and view finance, application and land summaries
+- `/activity` and `/settings` — Review local changes, export a JSON backup and clear local records
 
-- `/portal/admin/dashboard`
-- `/portal/member/dashboard`
+## Data and security limitations
 
-Other workspace sections are available from the sidebar or member mobile navigation.
+This application has no backend, shared database, sign-in, access control, payment gateway, or cloud file upload. All records are stored only in the current browser profile. They are not shared across devices and may be visible to anyone with access to that browser profile. Clearing browser storage can permanently remove them.
 
-## Architecture
+Payments are manually recorded and are not processed or verified; printable receipts are not proof of payment. Plot allocation and ownership statuses are not proof of legal title. Do not store sensitive information or rely on this frontend as a secure system of record.
 
-- **App Router:** `app/page.tsx` is the public website; `app/portal/[role]/[section]/page.tsx` renders implemented admin and member sections.
-- **Public website:** `components/public-website.tsx`, `components/public-information-pages.tsx`, `components/public-site-chrome.tsx`, `components/gallery-page.tsx`, and `public/gnag-zone5-logo.png` provide the GNAG Zone 5 site shell, public pages and supplied logo.
-- **Public-content management:** Admin workspace sections manage events, executives and browser-local gallery images. Public routes are read-only; see `components/events-page.tsx`, `components/executives-page.tsx` and `components/gallery-page.tsx`.
-- **Workspace:** `components/portal-workspace.tsx` and `components/portal-provider.tsx` contain the operations interface and shared browser state.
-- **Domain models:** `types/index.ts` contains strict TypeScript records for association events, Zone 5 executives, gallery images, members, workshops, applications, plots, bills, payments, payment plans, documents, announcements, activity and requests.
-- **Starter data:** `lib/mock-data/index.ts` contains fictional association records and sourced public-event summaries; website copy links back to publishers.
-- **Future service seam:** `lib/api/mock-service.ts` marks where frontend mock functions can later be replaced with API calls; there are currently no endpoints or server actions.
-- **State and persistence:** `PortalProvider` owns shared client state and stores edits in browser `localStorage`. Settings can export the current workspace as JSON or restore the starting records.
-- **Styling and motion:** Tailwind CSS provides the responsive design system; Framer Motion is used for restrained page, card, drawer, and dialog transitions; Lucide React supplies icons.
+## Project structure
 
-## Public sources consulted
+- `src/pages/` — Dashboard and association workflow pages
+- `src/components/` — Reusable data tables, dialogs, forms, badges and cards
+- `src/layouts/` — Responsive association workspace shell and navigation
+- `src/hooks/AssociationProvider.jsx` — LocalStorage persistence and workspace operations
+- `src/data/initial-data.js` — Empty initial workspace
+- `src/utils/format.js` — GHS, date, identifier and display utilities
 
-- GNAG public description of its trade community: [GNAG](https://www.gnag.nerasolgh.com/)
-- Ghana News Agency report on GNAG leadership discussions about apprenticeship, technical training, innovation and modernising auto repair: [GNA, 15 July 2026](https://gna.org.gh/2026/07/ashanti-regional-minister-engages-leadership-of-gnag-on-auto-industry-development/)
-- Historical national leadership reference (not a current Zone 5 roster): [GOIL, 23 March 2023](https://goil.com.gh/executives-of-the-ghana-national-association-of-garagesgnag-call-on-group-ceo-md-of-goil/)
-- Zone 5 graduation coverage summaries and publisher links are listed on `/events`; article publication dates are not represented as ceremony dates when the source did not confirm them.
-
-## Demo safety
-
-Role selection changes the interface only; it is not authentication or access control. The workspace link is temporary and must be replaced with an authenticated entry point before production. Allocations are not proof of legal ownership. Payment entries and printable receipts are unverified records, not proof of payment. Gallery photos, files and all other changes stay in the current browser.
-
-## Validation
-
-```bash
-npm run typecheck
-npm run build
-```
+All application source code is JavaScript/JSX. There are no seeded records, simulated roles, backend services, or TypeScript application files.

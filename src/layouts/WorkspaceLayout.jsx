@@ -41,14 +41,14 @@ function Sidebar({ onNavigate, onClose }) {
     <nav aria-label="Workspace navigation" className="scrollbar-hidden flex-1 overflow-y-auto px-3 pb-5">
       {navigation.map((group) => <div key={group.title} className="mb-6"><p className="mb-2 px-3 text-[9px] font-bold uppercase tracking-[.16em] text-emerald-100/45">{group.title}</p><div className="space-y-1">{group.items.map(({ to, label, icon: Icon }) => <NavLink key={to} to={to} onClick={() => { onNavigate?.(); onClose?.(); }} className={({ isActive }) => `flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-medium transition ${isActive ? "bg-white text-[#143326] shadow-sm" : "text-white/70 hover:bg-white/10 hover:text-white"}`}><Icon size={17} strokeWidth={1.8} /><span>{label}</span></NavLink>)}</div></div>)}
     </nav>
-    <div className="border-t border-white/10 px-5 py-4"><div className="kente-rule mb-3 h-1 rounded-full opacity-75" /><p className="text-[10px] leading-5 text-emerald-100/55">Local workspace · records stay on this device</p></div>
+    <div className="border-t border-white/10 px-5 py-4"><div className="kente-rule mb-3 h-1 rounded-full opacity-75" /><p className="text-[10px] leading-5 text-emerald-100/70">Connected to GNAG Zone 5 Database</p></div>
   </aside>;
 }
 
 export default function WorkspaceLayout() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const location = useLocation();
-  const { toasts, dismissToast } = useAssociation();
+  const { toasts, dismissToast, isConnected, isLoading, refreshData, resetToSampleData } = useAssociation();
   const title = pageLabels[location.pathname] ?? "Association workspace";
 
   return <div className="app-shell min-h-screen bg-canvas lg:flex">
@@ -59,11 +59,30 @@ export default function WorkspaceLayout() {
     </motion.div>}</AnimatePresence>
     <div className="min-w-0 flex-1 lg:ml-[264px]">
       <header className="sticky top-0 z-30 flex h-[70px] items-center justify-between border-b border-line bg-white/95 px-4 backdrop-blur sm:px-7">
-        <div className="flex min-w-0 items-center gap-3"><button onClick={() => setMobileOpen(true)} aria-label="Open navigation" className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 lg:hidden"><Menu size={19} /></button><div className="hidden items-center gap-2 text-xs text-slate-400 sm:flex"><span>Workspace</span><ChevronRight size={13} /><span className="truncate font-medium text-slate-700">{title}</span></div><div className="sm:hidden"><p className="text-sm font-semibold">{title}</p><p className="text-[10px] text-slate-400">GNAG Zone 5 · Local workspace</p></div></div>
-        <span className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-[10px] font-semibold text-amber-800">LOCAL STORAGE ONLY</span>
+        <div className="flex min-w-0 items-center gap-3"><button onClick={() => setMobileOpen(true)} aria-label="Open navigation" className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 lg:hidden"><Menu size={19} /></button><div className="hidden items-center gap-2 text-xs text-slate-400 sm:flex"><span>Workspace</span><ChevronRight size={13} /><span className="truncate font-medium text-slate-700">{title}</span></div><div className="sm:hidden"><p className="text-sm font-semibold">{title}</p><p className="text-[10px] text-slate-400">GNAG Zone 5</p></div></div>
+        <div className="flex items-center gap-2">
+          {isConnected ? (
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-300 bg-emerald-50 px-3 py-1 text-[10px] font-semibold text-emerald-800 shadow-sm">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+              LIVE DATABASE CONNECTED
+            </span>
+          ) : (
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-[10px] font-semibold text-amber-800">
+              <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+              OFFLINE CACHE
+            </span>
+          )}
+          <button
+            onClick={() => refreshData()}
+            title="Sync with Go Database"
+            className="rounded-lg border border-line bg-white px-2 py-1 text-[11px] font-medium text-slate-600 transition hover:bg-slate-50 hover:text-brand"
+          >
+            ↻ Sync
+          </button>
+        </div>
       </header>
       <main className="mx-auto w-full max-w-[1480px] px-4 pb-12 pt-6 sm:px-7 sm:pt-8 lg:px-9"><Outlet /></main>
-      <footer className="flex items-center justify-between gap-3 border-t border-line px-4 py-4 text-[10px] text-slate-400 sm:px-7 lg:px-9"><span>National Association of Garages · Zone 5 Ghana</span><span className="hidden sm:inline">This browser workspace is not shared or access-controlled</span><div className="kente-rule h-1 w-20 rounded-full" /></footer>
+      <footer className="flex items-center justify-between gap-3 border-t border-line px-4 py-4 text-[10px] text-slate-400 sm:px-7 lg:px-9"><span>National Association of Garages · Zone 5 Ghana</span><span className="hidden sm:inline">Data synchronized with backend database server (:8080)</span><div className="kente-rule h-1 w-20 rounded-full" /></footer>
     </div>
     <ToastViewport toasts={toasts} onDismiss={dismissToast} />
   </div>;

@@ -1,0 +1,72 @@
+const API_BASE = "http://localhost:8080/api/v1";
+
+async function request(endpoint, options = {}) {
+  const url = `${API_BASE}${endpoint}`;
+  const headers = {
+    "Content-Type": "application/json",
+    ...(options.headers || {}),
+  };
+
+  try {
+    const response = await fetch(url, { ...options, headers });
+    const json = await response.json().catch(() => null);
+
+    if (!response.ok) {
+      const errorMsg = json?.error?.message || json?.message || `HTTP error ${response.status}`;
+      throw new Error(errorMsg);
+    }
+
+    return json;
+  } catch (err) {
+    console.warn(`[API] Failed request to ${endpoint}:`, err.message);
+    throw err;
+  }
+}
+
+export const api = {
+  // Snapshot hydration
+  getWorkspace: () => request("/workspace"),
+  resetDatabase: () => request("/workspace/reset", { method: "POST" }),
+
+  // Members
+  getMembers: () => request("/members"),
+  getMember: (id) => request(`/members/${id}`),
+  createMember: (data) => request("/members", { method: "POST", body: JSON.stringify(data) }),
+  updateMember: (id, data) => request(`/members/${id}`, { method: "PUT", body: JSON.stringify(data) }),
+  deleteMember: (id) => request(`/members/${id}`, { method: "DELETE" }),
+
+  // Workshops
+  getWorkshops: () => request("/workshops"),
+  createWorkshop: (data) => request("/workshops", { method: "POST", body: JSON.stringify(data) }),
+  updateWorkshop: (id, data) => request(`/workshops/${id}`, { method: "PUT", body: JSON.stringify(data) }),
+  deleteWorkshop: (id) => request(`/workshops/${id}`, { method: "DELETE" }),
+
+  // Applications
+  getApplications: () => request("/applications"),
+  createApplication: (data) => request("/applications", { method: "POST", body: JSON.stringify(data) }),
+  reviewApplication: (id, status, reason) =>
+    request(`/applications/${id}/review`, { method: "PUT", body: JSON.stringify({ status, reason }) }),
+  deleteApplication: (id) => request(`/applications/${id}`, { method: "DELETE" }),
+
+  // Land & Plots
+  getPlots: () => request("/plots"),
+  createPlot: (data) => request("/plots", { method: "POST", body: JSON.stringify(data) }),
+  updatePlot: (id, data) => request(`/plots/${id}`, { method: "PUT", body: JSON.stringify(data) }),
+  allocatePlot: (id, memberId) =>
+    request(`/plots/${id}/allocate`, { method: "POST", body: JSON.stringify({ memberId }) }),
+  markPlotOwned: (id) => request(`/plots/${id}/mark-owned`, { method: "POST" }),
+  deletePlot: (id) => request(`/plots/${id}`, { method: "DELETE" }),
+
+  // Finance
+  getBills: () => request("/finance/bills"),
+  createBill: (data) => request("/finance/bills", { method: "POST", body: JSON.stringify(data) }),
+  deleteBill: (id) => request(`/finance/bills/${id}`, { method: "DELETE" }),
+  getPayments: () => request("/finance/payments"),
+  recordPayment: (billId, amount, method) =>
+    request("/finance/payments", { method: "POST", body: JSON.stringify({ billId, amount, method }) }),
+  getFinanceSummary: () => request("/finance/summary"),
+
+  // Activity
+  getActivity: (limit = 40) => request(`/activity?limit=${limit}`),
+  logActivity: (data) => request("/activity", { method: "POST", body: JSON.stringify(data) }),
+};

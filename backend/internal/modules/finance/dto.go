@@ -1,0 +1,90 @@
+package finance
+
+type BillDTO struct {
+	ID          string  `json:"id"`
+	MemberID    string  `json:"memberId"`
+	MemberName  string  `json:"memberName"`
+	Description string  `json:"description"`
+	Amount      float64 `json:"amount"`
+	Paid        float64 `json:"paid"`
+	Issued      string  `json:"issued"`
+	Due         string  `json:"due"`
+	Status      string  `json:"status"`
+}
+
+type CreateBillDTO struct {
+	MemberID    string  `json:"memberId" binding:"required"`
+	MemberName  string  `json:"memberName" binding:"required"`
+	Description string  `json:"description" binding:"required"`
+	Amount      float64 `json:"amount" binding:"required,gt=0"`
+	Due         string  `json:"due" binding:"required"`
+}
+
+type PaymentDTO struct {
+	ID           string  `json:"id"`
+	ReceiptNo    string  `json:"receiptNo"`
+	BillID       string  `json:"billId"`
+	MemberID     string  `json:"memberId"`
+	Amount       float64 `json:"amount"`
+	Date         string  `json:"date"`
+	Method       string  `json:"method"`
+	Verification string  `json:"verification"`
+}
+
+type RecordPaymentDTO struct {
+	BillID string  `json:"billId" binding:"required"`
+	Amount float64 `json:"amount" binding:"required,gt=0"`
+	Method string  `json:"method" binding:"required"`
+}
+
+type FinanceSummaryDTO struct {
+	TotalBilled      float64 `json:"totalBilled"`
+	TotalCollected   float64 `json:"totalCollected"`
+	TotalOutstanding float64 `json:"totalOutstanding"`
+	PendingCount     int     `json:"pendingCount"`
+	OverdueCount     int     `json:"overdueCount"`
+	PaidCount        int     `json:"paidCount"`
+}
+
+func ToBillDTO(b *Bill) BillDTO {
+	return BillDTO{
+		ID:          b.ID,
+		MemberID:    b.MemberID,
+		MemberName:  b.MemberName,
+		Description: b.Description,
+		Amount:      b.Amount,
+		Paid:        b.Paid,
+		Issued:      b.Issued,
+		Due:         b.Due,
+		Status:      b.Status,
+	}
+}
+
+func ToBillDTOList(list []Bill) []BillDTO {
+	res := make([]BillDTO, len(list))
+	for i := range list {
+		res[i] = ToBillDTO(&list[i])
+	}
+	return res
+}
+
+func ToPaymentDTO(p *Payment) PaymentDTO {
+	return PaymentDTO{
+		ID:           p.ID,
+		ReceiptNo:    p.ReceiptNo,
+		BillID:       p.BillID,
+		MemberID:     p.MemberID,
+		Amount:       p.Amount,
+		Date:         p.Date,
+		Method:       p.Method,
+		Verification: p.Verification,
+	}
+}
+
+func ToPaymentDTOList(list []Payment) []PaymentDTO {
+	res := make([]PaymentDTO, len(list))
+	for i := range list {
+		res[i] = ToPaymentDTO(&list[i])
+	}
+	return res
+}

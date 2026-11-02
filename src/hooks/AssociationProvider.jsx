@@ -1,32 +1,31 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { createInitialData, initialData } from "../data/initial-data";
 import { createReceiptNumber, makeId } from "../utils/format";
+import { api } from "../services/api";
 
 const STORAGE_KEY = "gnag-zone5-workspace-v1";
-const LEGACY_STORAGE_KEY = "gnag-zone5-vite-demo-v1";
 const AssociationContext = createContext(null);
 const today = () => new Date().toISOString().slice(0, 10);
 
-function loadSavedData() {
+function loadCachedData() {
   try {
-    localStorage.removeItem(LEGACY_STORAGE_KEY);
     const saved = localStorage.getItem(STORAGE_KEY);
-    if (!saved) return { data: createInitialData(), storageWarning: "" };
+    if (!saved) return createInitialData();
     const parsed = JSON.parse(saved);
-    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("Saved workspace data has an invalid structure.");
-    const data = Object.fromEntries(Object.entries(initialData).map(([key, initialValue]) => [
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return createInitialData();
+    return Object.fromEntries(Object.entries(initialData).map(([key, initialValue]) => [
       key,
       Array.isArray(initialValue) ? (Array.isArray(parsed[key]) ? parsed[key] : []) : (Number.isInteger(parsed[key]) && parsed[key] > 0 ? parsed[key] : initialValue),
     ]));
-    return { data, storageWarning: "" };
-  } catch (error) {
-    console.error("Could not restore the GNAG Zone 5 workspace records.", error);
-    return { data: createInitialData(), storageWarning: "Saved records could not be read. The workspace opened empty; existing browser data was left unchanged." };
+  } catch {
+    return createInitialData();
   }
 }
 
 export function AssociationProvider({ children }) {
-  const [{ data, storageWarning }, setState] = useState(loadSavedData);
+  const [data, setData] = useState(loadCachedData);
+  const [isConnected, setIsConnected] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
   const [toasts, setToasts] = useState([]);
 
   const notify = useCallback((title, description = "") => {
@@ -35,213 +34,385 @@ export function AssociationProvider({ children }) {
     window.setTimeout(() => setToasts((current) => current.filter((toast) => toast.id !== id)), 4500);
   }, []);
 
+  const dismissToast = useCallback((id) => setToasts((current) => current.filter((toast) => toast.id !== id)), []);
+
+  // Fetch workspace records directly from the Go database
+  const refreshData = useCallback(async (isInitial = false) => {
+    try {
+      if (isInitial) setIsLoading(true);
+      const res = await api.getWorkspace();
+      if (res && res.data) {
+        const dbData = {
+          members: res.data.members || [],
+          workshops: res.data.workshops || [],
+          applications: res.data.applications || [],
+          plots: res.data.plots || [],
+          bills: res.data.bills || [],
+          payments: res.data.payments || [],
+          activity: res.data.activity || [],
+          nextReceiptNumber: res.data.nextReceiptNumber || (res.data.payments?.length || 0) + 1,
+        };
+        setData(dbData);
+        setIsConnected(true);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(dbData));
+        if (isInitial) {
+          notify("Connected to Database", `Loaded ${dbData.members.length} members & ${dbData.workshops.length} workshops from backend DB.`);
+        }
+      }
+    } catch (err) {
+      console.warn("Backend API unavailable, using cached local workspace:", err);
+      setIsConnected(false);
+      if (isInitial) {
+        notify("Backend connecting...", "Working in offline cache mode. Make sure Go server is running on :8080.");
+      }
+    } finally {
+      if (isInitial) setIsLoading(false);
+    }
+  }, [notify]);
+
+  // Initial load on mount
+  useEffect(() => {
+    refreshData(true);
+  }, [refreshData]);
+
+  // Save to local cache on changes
   useEffect(() => {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
     } catch (error) {
-      console.error("Could not save the GNAG Zone 5 workspace records.", error);
-      notify("Browser storage unavailable", "Changes may not remain after refreshing. Reduce stored data or check browser storage settings.");
+      console.error("Local caching error:", error);
     }
-  }, [data, notify]);
+  }, [data]);
 
-  useEffect(() => {
-    if (storageWarning) notify("Saved records could not be restored", storageWarning);
-  }, [notify, storageWarning]);
+  // Reset database back to comprehensive demo seed
+  const resetToSampleData = useCallback(async () => {
+    try {
+      await api.resetDatabase();
+      await refreshData();
+      notify("Database re-seeded", "All records have been reset to rich GNAG Zone 5 sample data.");
+    } catch (err) {
+      notify("Reset failed", err.message);
+    }
+  }, [notify, refreshData]);
 
-  const addMember = useCallback((member) => {
-    setState((current) => {
-      let serial = current.data.members.length + 1;
-      const year = new Date().getFullYear();
-      while (current.data.members.some((item) => item.memberNo === `GNAG-Z5-${year}-${String(serial).padStart(4, "0")}`)) serial += 1;
-      const entry = { ...member, id: makeId("MEM"), memberNo: `GNAG-Z5-${year}-${String(serial).padStart(4, "0")}` };
-      return { ...current, data: { ...current.data, members: [entry, ...current.data.members], activity: [{ id: makeId("ACT"), label: "Member registered", description: `${entry.name} · ${entry.memberNo}`, date: today() }, ...current.data.activity].slice(0, 40) } };
-    });
-    notify("Member registered", "The member record is saved in this browser.");
-  }, [notify]);
-
-  const updateMember = useCallback((id, updates) => {
-    setState((current) => {
-      const member = current.data.members.find((item) => item.id === id);
-      return { ...current, data: { ...current.data, members: current.data.members.map((item) => item.id === id ? { ...item, ...updates } : item), activity: [{ id: makeId("ACT"), label: "Member record updated", description: member?.name ?? id, date: today() }, ...current.data.activity].slice(0, 40) } };
-    });
-    notify("Member record updated", "Changes are saved in this browser.");
-  }, [notify]);
-
-  const removeMember = useCallback((id) => {
-    setState((current) => {
-      const member = current.data.members.find((item) => item.id === id);
-      return { ...current, data: { ...current.data, members: current.data.members.filter((item) => item.id !== id), activity: [{ id: makeId("ACT"), label: "Member record removed", description: member?.name ?? id, date: today() }, ...current.data.activity].slice(0, 40) } };
-    });
-    notify("Member removed", "The member record has been deleted from this browser.");
-  }, [notify]);
-
-  const addApplication = useCallback((application) => {
-    const entry = { ...application, id: makeId("APP"), submitted: today(), status: "Pending review" };
-    setState((current) => ({ ...current, data: { ...current.data, applications: [entry, ...current.data.applications], activity: [{ id: makeId("ACT"), label: "Application submitted", description: entry.applicant, date: today() }, ...current.data.activity].slice(0, 40) } }));
-    notify("Application submitted", "It has been added to the browser-local review queue.");
-  }, [notify]);
-
-  const reviewApplication = useCallback((id, status, reason = "") => {
-    setState((current) => {
-      const application = current.data.applications.find((item) => item.id === id);
-      let members = current.data.members;
-      const existingMember = application && members.find((member) => member.email === application.email);
-      let assignedMemberId = application?.memberId ?? existingMember?.id;
-      if (status === "Approved" && application && !existingMember) {
-        let serial = members.length + 1;
-        const year = new Date().getFullYear();
-        while (members.some((member) => member.memberNo === `GNAG-Z5-${year}-${String(serial).padStart(4, "0")}`)) serial += 1;
-        assignedMemberId = makeId("MEM");
-        members = [{
-          id: assignedMemberId,
-          memberNo: `GNAG-Z5-${year}-${String(serial).padStart(4, "0")}`,
-          name: application.applicant,
-          phone: application.phone,
-          email: application.email,
-          workshopId: application.workshopId,
-          chapter: application.chapter,
-          specialization: application.specialization,
-          joined: today(),
-          status: "Active",
-          nextOfKin: application.nextOfKin ?? { name: "", relationship: "", phone: "" },
-        }, ...members];
-      }
-      return {
+  // Member CRUD
+  const addMember = useCallback(async (member) => {
+    try {
+      const res = await api.createMember(member);
+      const created = res?.data || { ...member, id: makeId("MEM") };
+      setData((current) => ({
         ...current,
-        data: {
-          ...current.data,
-          members,
-          applications: current.data.applications.map((item) => item.id === id ? { ...item, status, decisionReason: reason, decisionDate: today(), ...(assignedMemberId ? { memberId: assignedMemberId } : {}) } : item),
-          activity: [{ id: makeId("ACT"), label: `Application ${status.toLowerCase()}`, description: `${application?.applicant ?? id}${reason ? ` · ${reason}` : ""}`, date: today() }, ...current.data.activity].slice(0, 40),
-        },
-      };
-    });
-    notify(`Application ${status.toLowerCase()}`, "The decision is saved in this browser.");
-  }, [notify]);
+        members: [created, ...current.members.filter((m) => m.id !== created.id)],
+        activity: [{ id: makeId("ACT"), label: "Member registered", description: `${created.name} · ${created.memberNo || created.id}`, date: today() }, ...current.activity].slice(0, 40),
+      }));
+      notify("Member registered in DB", `${created.name} has been saved to the database.`);
+      refreshData();
+    } catch (err) {
+      notify("Registration error", err.message);
+    }
+  }, [notify, refreshData]);
 
-  const addWorkshop = useCallback((workshop) => {
-    const entry = { ...workshop, id: makeId("SHOP") };
-    setState((current) => ({ ...current, data: { ...current.data, workshops: [entry, ...current.data.workshops], activity: [{ id: makeId("ACT"), label: "Workshop registered", description: entry.name, date: today() }, ...current.data.activity].slice(0, 40) } }));
-    notify("Workshop added", "The workshop is now in the local directory.");
-  }, [notify]);
+  const updateMember = useCallback(async (id, updates) => {
+    try {
+      await api.updateMember(id, updates);
+      setData((current) => ({
+        ...current,
+        members: current.members.map((item) => (item.id === id ? { ...item, ...updates } : item)),
+        activity: [{ id: makeId("ACT"), label: "Member record updated", description: updates.name || id, date: today() }, ...current.activity].slice(0, 40),
+      }));
+      notify("Member updated", "The changes were saved to the database.");
+      refreshData();
+    } catch (err) {
+      notify("Update error", err.message);
+    }
+  }, [notify, refreshData]);
 
-  const updateWorkshop = useCallback((id, updates) => {
-    setState((current) => ({ ...current, data: { ...current.data, workshops: current.data.workshops.map((item) => item.id === id ? { ...item, ...updates } : item), activity: [{ id: makeId("ACT"), label: "Workshop updated", description: updates.name, date: today() }, ...current.data.activity].slice(0, 40) } }));
-    notify("Workshop updated", "Changes are saved in this browser.");
-  }, [notify]);
+  const removeMember = useCallback(async (id) => {
+    try {
+      await api.deleteMember(id);
+      setData((current) => ({
+        ...current,
+        members: current.members.filter((item) => item.id !== id),
+        activity: [{ id: makeId("ACT"), label: "Member removed", description: id, date: today() }, ...current.activity].slice(0, 40),
+      }));
+      notify("Member deleted", "The record was removed from the database.");
+      refreshData();
+    } catch (err) {
+      notify("Delete error", err.message);
+    }
+  }, [notify, refreshData]);
 
-  const removeWorkshop = useCallback((id) => {
+  // Application CRUD & Review
+  const addApplication = useCallback(async (application) => {
+    try {
+      const res = await api.createApplication(application);
+      const created = res?.data || { ...application, id: makeId("APP"), submitted: today(), status: "Pending review" };
+      setData((current) => ({
+        ...current,
+        applications: [created, ...current.applications.filter((a) => a.id !== created.id)],
+        activity: [{ id: makeId("ACT"), label: "Application submitted", description: created.applicant, date: today() }, ...current.activity].slice(0, 40),
+      }));
+      notify("Application submitted", "Stored in review queue in the database.");
+      refreshData();
+    } catch (err) {
+      notify("Submission error", err.message);
+    }
+  }, [notify, refreshData]);
+
+  const reviewApplication = useCallback(async (id, status, reason = "") => {
+    try {
+      const res = await api.reviewApplication(id, status, reason);
+      notify(`Application ${status.toLowerCase()}`, "Decision saved in database.");
+      await refreshData();
+    } catch (err) {
+      notify("Review decision error", err.message);
+    }
+  }, [notify, refreshData]);
+
+  // Workshop CRUD
+  const addWorkshop = useCallback(async (workshop) => {
+    try {
+      const res = await api.createWorkshop(workshop);
+      const created = res?.data || { ...workshop, id: makeId("SHOP") };
+      setData((current) => ({
+        ...current,
+        workshops: [created, ...current.workshops.filter((w) => w.id !== created.id)],
+        activity: [{ id: makeId("ACT"), label: "Workshop registered", description: created.name, date: today() }, ...current.activity].slice(0, 40),
+      }));
+      notify("Workshop added", `${created.name} is now registered in the database.`);
+      refreshData();
+    } catch (err) {
+      notify("Workshop creation error", err.message);
+    }
+  }, [notify, refreshData]);
+
+  const updateWorkshop = useCallback(async (id, updates) => {
+    try {
+      await api.updateWorkshop(id, updates);
+      setData((current) => ({
+        ...current,
+        workshops: current.workshops.map((item) => (item.id === id ? { ...item, ...updates } : item)),
+        activity: [{ id: makeId("ACT"), label: "Workshop updated", description: updates.name || id, date: today() }, ...current.activity].slice(0, 40),
+      }));
+      notify("Workshop updated", "Changes saved to the database.");
+      refreshData();
+    } catch (err) {
+      notify("Update error", err.message);
+    }
+  }, [notify, refreshData]);
+
+  const removeWorkshop = useCallback(async (id) => {
     const linked = data.members.some((member) => member.workshopId === id);
     if (linked) {
-      notify("Workshop still has members", "Move its member records before removing this workshop.");
+      notify("Workshop has active members", "Reassign linked member records before removing this workshop.");
       return;
     }
-    setState((current) => ({ ...current, data: { ...current.data, workshops: current.data.workshops.filter((item) => item.id !== id), activity: [{ id: makeId("ACT"), label: "Workshop removed", description: id, date: today() }, ...current.data.activity].slice(0, 40) } }));
-    notify("Workshop removed", "The local workshop record has been deleted.");
-  }, [data.members, notify]);
+    try {
+      await api.deleteWorkshop(id);
+      setData((current) => ({
+        ...current,
+        workshops: current.workshops.filter((item) => item.id !== id),
+        activity: [{ id: makeId("ACT"), label: "Workshop removed", description: id, date: today() }, ...current.activity].slice(0, 40),
+      }));
+      notify("Workshop removed", "The workshop was deleted from the database.");
+      refreshData();
+    } catch (err) {
+      notify("Delete error", err.message);
+    }
+  }, [data.members, notify, refreshData]);
 
-  const addBill = useCallback((bill) => {
-    const entry = { ...bill, id: makeId("BL"), issued: today(), paid: 0, status: bill.due < today() ? "Overdue" : "Pending" };
-    setState((current) => ({ ...current, data: { ...current.data, bills: [entry, ...current.data.bills], activity: [{ id: makeId("ACT"), label: "Bill created", description: `${entry.description} · ${entry.memberName}`, date: today() }, ...current.data.activity].slice(0, 40) } }));
-    notify("Bill created", "The charge was added locally; no payment was processed.");
-  }, [notify]);
+  // Finance CRUD
+  const addBill = useCallback(async (bill) => {
+    try {
+      const res = await api.createBill(bill);
+      const created = res?.data || { ...bill, id: makeId("BL"), issued: today(), paid: 0, status: bill.due < today() ? "Overdue" : "Pending" };
+      setData((current) => ({
+        ...current,
+        bills: [created, ...current.bills.filter((b) => b.id !== created.id)],
+        activity: [{ id: makeId("ACT"), label: "Bill created", description: `${created.description} · ${created.memberName}`, date: today() }, ...current.activity].slice(0, 40),
+      }));
+      notify("Bill created", "The charge has been saved to the database.");
+      refreshData();
+    } catch (err) {
+      notify("Bill creation error", err.message);
+    }
+  }, [notify, refreshData]);
 
-  const removeBill = useCallback((id) => {
+  const removeBill = useCallback(async (id) => {
     if (data.payments.some((payment) => payment.billId === id)) {
       notify("Bill has payment history", "Bills with recorded transactions cannot be deleted.");
       return;
     }
-    setState((current) => ({ ...current, data: { ...current.data, bills: current.data.bills.filter((bill) => bill.id !== id), activity: [{ id: makeId("ACT"), label: "Bill deleted", description: id, date: today() }, ...current.data.activity].slice(0, 40) } }));
-    notify("Bill deleted", "The unpaid bill was removed from this browser.");
-  }, [data.payments, notify]);
+    try {
+      await api.deleteBill(id);
+      setData((current) => ({
+        ...current,
+        bills: current.bills.filter((bill) => bill.id !== id),
+        activity: [{ id: makeId("ACT"), label: "Bill deleted", description: id, date: today() }, ...current.activity].slice(0, 40),
+      }));
+      notify("Bill deleted", "Removed from the database.");
+      refreshData();
+    } catch (err) {
+      notify("Delete error", err.message);
+    }
+  }, [data.payments, notify, refreshData]);
 
-  const recordPayment = useCallback((billId, amount, method) => {
+  const recordPayment = useCallback(async (billId, amount, method) => {
     const bill = data.bills.find((item) => item.id === billId);
     if (!bill || amount <= 0 || amount > bill.amount - bill.paid) {
       notify("Payment not recorded", "Choose an open bill and enter an amount within its outstanding balance.");
       return false;
     }
-    setState((current) => {
-      const currentBill = current.data.bills.find((item) => item.id === billId);
-      if (!currentBill || amount > currentBill.amount - currentBill.paid) return current;
-      const receiptNo = createReceiptNumber(current.data.nextReceiptNumber);
-      const payment = { id: makeId("PAY"), receiptNo, billId, memberId: bill.memberId, amount, date: today(), method, verification: "Unverified local record" };
-      const paid = currentBill.paid + amount;
-      return {
+    try {
+      const res = await api.recordPayment(billId, amount, method);
+      const payment = res?.data;
+      notify("Payment recorded in DB", `Receipt ${payment?.receiptNo || "generated"} saved to the database.`);
+      await refreshData();
+      return true;
+    } catch (err) {
+      notify("Payment error", err.message);
+      return false;
+    }
+  }, [data.bills, notify, refreshData]);
+
+  // Plots CRUD & Actions
+  const addPlot = useCallback(async (plot) => {
+    try {
+      const res = await api.createPlot(plot);
+      const created = res?.data || { ...plot, id: plot.id.toUpperCase(), status: "Available" };
+      setData((current) => ({
         ...current,
-        data: {
-          ...current.data,
-          nextReceiptNumber: current.data.nextReceiptNumber + 1,
-          payments: [payment, ...current.data.payments],
-          bills: current.data.bills.map((item) => item.id === billId ? { ...item, paid, status: paid >= item.amount ? "Paid" : item.status === "Overdue" ? "Overdue" : "Partially paid" } : item),
-          activity: [{ id: makeId("ACT"), label: "Payment entry recorded", description: `${receiptNo} · ${amount.toFixed(2)} GHS`, date: today() }, ...current.data.activity].slice(0, 40),
-        },
-      };
-    });
-    notify("Payment entry recorded", "This is an unverified local record. No payment was processed.");
-    return true;
-  }, [data.bills, notify]);
-
-  const addPlot = useCallback((plot) => {
-    if (data.plots.some((item) => item.id.toLowerCase() === plot.id.toLowerCase())) {
-      notify("Plot reference already exists", "Enter a unique plot reference.");
+        plots: [created, ...current.plots.filter((p) => p.id !== created.id)],
+        activity: [{ id: makeId("ACT"), label: "Plot added", description: `${created.id} · ${created.location}`, date: today() }, ...current.activity].slice(0, 40),
+      }));
+      notify("Plot added", `${created.id} has been added to database inventory.`);
+      refreshData();
+      return true;
+    } catch (err) {
+      notify("Plot error", err.message);
       return false;
     }
-    setState((current) => ({ ...current, data: { ...current.data, plots: [{ ...plot, status: "Available", memberId: "", allocatedOn: "", id: plot.id.toUpperCase() }, ...current.data.plots], activity: [{ id: makeId("ACT"), label: "Plot added to inventory", description: `${plot.id} · ${plot.location}`, date: today() }, ...current.data.activity].slice(0, 40) } }));
-    notify("Plot added", "The plot is now available in the local inventory.");
-    return true;
-  }, [data.plots, notify]);
+  }, [notify, refreshData]);
 
-  const updatePlot = useCallback((id, updates) => {
-    setState((current) => ({ ...current, data: { ...current.data, plots: current.data.plots.map((plot) => plot.id === id ? { ...plot, ...updates } : plot), activity: [{ id: makeId("ACT"), label: "Plot record updated", description: id, date: today() }, ...current.data.activity].slice(0, 40) } }));
-    notify("Plot record updated", "Changes are saved in this browser only.");
-  }, [notify]);
+  const updatePlot = useCallback(async (id, updates) => {
+    try {
+      await api.updatePlot(id, updates);
+      setData((current) => ({
+        ...current,
+        plots: current.plots.map((p) => (p.id === id ? { ...p, ...updates } : p)),
+        activity: [{ id: makeId("ACT"), label: "Plot updated", description: id, date: today() }, ...current.activity].slice(0, 40),
+      }));
+      notify("Plot updated", "Saved in database.");
+      refreshData();
+    } catch (err) {
+      notify("Update error", err.message);
+    }
+  }, [notify, refreshData]);
 
-  const removePlot = useCallback((id) => {
+  const removePlot = useCallback(async (id) => {
     const plot = data.plots.find((item) => item.id === id);
     if (!plot || plot.status !== "Available") {
-      notify("Plot record retained", "Allocated or owned-status plots cannot be deleted.");
+      notify("Plot retained", "Allocated or owned-status plots cannot be deleted.");
       return;
     }
-    setState((current) => ({ ...current, data: { ...current.data, plots: current.data.plots.filter((item) => item.id !== id), activity: [{ id: makeId("ACT"), label: "Plot removed from inventory", description: id, date: today() }, ...current.data.activity].slice(0, 40) } }));
-    notify("Plot removed", "The available plot was removed from the local inventory.");
-  }, [data.plots, notify]);
-
-  const markPlotOwned = useCallback((id) => {
-    const plot = data.plots.find((item) => item.id === id);
-    if (!plot || plot.status !== "Allocated") {
-      notify("Status not changed", "Only an allocated plot can be marked as Owned.");
-      return;
+    try {
+      await api.deletePlot(id);
+      setData((current) => ({
+        ...current,
+        plots: current.plots.filter((p) => p.id !== id),
+        activity: [{ id: makeId("ACT"), label: "Plot removed", description: id, date: today() }, ...current.activity].slice(0, 40),
+      }));
+      notify("Plot removed", "Removed from database inventory.");
+      refreshData();
+    } catch (err) {
+      notify("Delete error", err.message);
     }
-    setState((current) => ({ ...current, data: { ...current.data, plots: current.data.plots.map((item) => item.id === id ? { ...item, status: "Owned" } : item), activity: [{ id: makeId("ACT"), label: "Plot ownership status recorded", description: `${id} · not legally verified`, date: today() }, ...current.data.activity].slice(0, 40) } }));
-    notify("Plot status updated", "This status does not verify legal ownership or title.");
-  }, [data.plots, notify]);
+  }, [data.plots, notify, refreshData]);
 
-  const allocatePlot = useCallback((plotId, memberId) => {
-    const plot = data.plots.find((item) => item.id === plotId);
-    if (!plot || plot.status !== "Available") {
-      notify("Allocation unavailable", "Choose an available plot.");
+  const markPlotOwned = useCallback(async (id) => {
+    try {
+      await api.markPlotOwned(id);
+      notify("Plot status updated", `${id} marked as Owned in database.`);
+      refreshData();
+    } catch (err) {
+      notify("Status update error", err.message);
+    }
+  }, [notify, refreshData]);
+
+  const allocatePlot = useCallback(async (plotId, memberId) => {
+    try {
+      await api.allocatePlot(plotId, memberId);
+      notify("Plot allocated", "Saved in database.");
+      await refreshData();
+      return true;
+    } catch (err) {
+      notify("Allocation error", err.message);
       return false;
     }
-    const member = data.members.find((item) => item.id === memberId);
-    if (!member) return false;
-    setState((current) => ({ ...current, data: { ...current.data, plots: current.data.plots.map((item) => item.id === plotId ? { ...item, status: "Allocated", memberId, allocatedOn: today() } : item), activity: [{ id: makeId("ACT"), label: "Plot allocation recorded", description: `${plotId} assigned to ${member.name}`, date: today() }, ...current.data.activity].slice(0, 40) } }));
-    notify("Plot allocation recorded", "This browser record is not proof of legal ownership.");
-    return true;
-  }, [data.members, data.plots, notify]);
+  }, [notify, refreshData]);
 
   const clearWorkspace = useCallback(() => {
-    setState({ data: createInitialData(), storageWarning: "" });
+    setData(createInitialData());
     localStorage.removeItem(STORAGE_KEY);
-    notify("Workspace cleared", "All records have been removed from this browser.");
+    notify("Cache cleared", "Local browser cache has been cleared.");
   }, [notify]);
 
-  const dismissToast = useCallback((id) => setToasts((current) => current.filter((toast) => toast.id !== id)), []);
-  const value = useMemo(() => ({
-    ...data, toasts, notify, dismissToast, addMember, updateMember, removeMember, addApplication,
-    reviewApplication, addWorkshop, updateWorkshop, removeWorkshop, addBill, removeBill, recordPayment,
-    addPlot, updatePlot, removePlot, markPlotOwned, allocatePlot, clearWorkspace,
-  }), [data, toasts, notify, dismissToast, addMember, updateMember, removeMember, addApplication, reviewApplication, addWorkshop, updateWorkshop, removeWorkshop, addBill, removeBill, recordPayment, addPlot, updatePlot, removePlot, markPlotOwned, allocatePlot, clearWorkspace]);
+  const value = useMemo(
+    () => ({
+      ...data,
+      isConnected,
+      isLoading,
+      refreshData,
+      resetToSampleData,
+      toasts,
+      notify,
+      dismissToast,
+      addMember,
+      updateMember,
+      removeMember,
+      addApplication,
+      reviewApplication,
+      addWorkshop,
+      updateWorkshop,
+      removeWorkshop,
+      addBill,
+      removeBill,
+      recordPayment,
+      addPlot,
+      updatePlot,
+      removePlot,
+      markPlotOwned,
+      allocatePlot,
+      clearWorkspace,
+    }),
+    [
+      data,
+      isConnected,
+      isLoading,
+      refreshData,
+      resetToSampleData,
+      toasts,
+      notify,
+      dismissToast,
+      addMember,
+      updateMember,
+      removeMember,
+      addApplication,
+      reviewApplication,
+      addWorkshop,
+      updateWorkshop,
+      removeWorkshop,
+      addBill,
+      removeBill,
+      recordPayment,
+      addPlot,
+      updatePlot,
+      removePlot,
+      markPlotOwned,
+      allocatePlot,
+      clearWorkspace,
+    ]
+  );
 
   return <AssociationContext.Provider value={value}>{children}</AssociationContext.Provider>;
 }

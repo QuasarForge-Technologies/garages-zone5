@@ -1,0 +1,25 @@
+package finance
+
+import (
+	"github.com/gin-gonic/gin"
+)
+
+func RegisterRoutes(rg *gin.RouterGroup, handler *Handler, authMiddleware gin.HandlerFunc) {
+	group := rg.Group("/finance")
+	if authMiddleware != nil {
+		group.Use(authMiddleware)
+	}
+
+	// Bills
+	group.GET("/bills", handler.GetAllBills)
+	group.GET("/bills/:id", handler.GetBillByID)
+	group.POST("/bills", handler.CreateBill)
+	group.DELETE("/bills/:id", handler.DeleteBill)
+
+	// Payments
+	group.GET("/payments", handler.GetAllPayments)
+	group.POST("/payments", handler.RecordPayment)
+
+	// Overview
+	group.GET("/summary", handler.GetSummary)
+}

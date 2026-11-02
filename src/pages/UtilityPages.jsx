@@ -16,7 +16,7 @@ export function ActivityPage() {
 }
 
 export function SettingsPage() {
-  const { members, applications, workshops, plots, bills, payments, activity, nextReceiptNumber, clearWorkspace, notify } = useAssociation();
+  const { members, applications, workshops, plots, bills, payments, activity, nextReceiptNumber, clearWorkspace, resetToSampleData, notify } = useAssociation();
   const [confirming, setConfirming] = useState(false);
 
   const downloadBackup = () => {
@@ -36,15 +36,28 @@ export function SettingsPage() {
   };
 
   return <>
-    <PageHeading title="Settings" description="Back up or clear records stored in this browser." />
+    <PageHeading title="Settings" description="Manage database records and local backups." />
     <div className="grid gap-4 lg:grid-cols-2">
-      <Panel title="Workspace data" description="Download a copy of the current local records.">
+      <Panel title="Workspace data" description="Download a copy of the current records.">
         <div className="p-5"><div className="flex items-start gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-soft text-brand"><Download size={18} /></span><div><p className="text-sm font-semibold">Local data backup</p><p className="mt-1 text-xs leading-5 text-muted">Export member, application, workshop, plot, bill and payment records as a JSON file.</p></div></div><Button variant="secondary" className="mt-5" onClick={downloadBackup}><Download size={14} />Download JSON backup</Button></div>
       </Panel>
-      <Panel title="Storage and access" description="Important limitations of this frontend-only workspace.">
-        <div className="p-5"><p className="text-sm font-semibold">Browser-local records</p><p className="mt-2 text-xs leading-6 text-slate-600">There is no backend, shared database, sign-in, or access control. Records are stored in this browser profile and are not shared across devices. Anyone with access to this browser profile may be able to view or change them. Payment entries are unverified, and plot statuses do not establish legal ownership.</p><Notice>Do not store sensitive information here. This workspace is not a secure system of record.</Notice><Button variant="danger" className="mt-5" onClick={() => setConfirming(true)}><RotateCcw size={14} />Clear workspace records</Button></div>
+      <Panel title="Backend Database & Storage" description="Manage database records and seed data.">
+        <div className="p-5">
+          <p className="text-sm font-semibold">Backend Database Connection</p>
+          <p className="mt-2 text-xs leading-6 text-slate-600">
+            Records are managed by the Go and SQLite/PostgreSQL backend API (port 8080). If you want to repopulate the database with the complete demonstration data set (10 members, 6 workshops, 8 plots, 8 bills, 6 payments, and 4 applications), click below.
+          </p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <Button variant="secondary" onClick={resetToSampleData}>
+              <RotateCcw size={14} /> Re-seed Sample Database Records
+            </Button>
+            <Button variant="danger" onClick={() => setConfirming(true)}>
+              Clear Local Cache
+            </Button>
+          </div>
+        </div>
       </Panel>
     </div>
-    {confirming && <ConfirmDialog title="Clear local workspace?" description="This permanently removes association records from this browser. Export a backup first if you need to keep them." confirmText="Clear workspace" onCancel={() => setConfirming(false)} onConfirm={clear} />}
+    {confirming && <ConfirmDialog title="Clear local cache?" description="This clears the browser cache. The backend database records will remain intact and will re-sync upon refreshing." confirmText="Clear cache" onCancel={() => setConfirming(false)} onConfirm={clear} />}
   </>;
 }

@@ -3,7 +3,12 @@ import { createInitialData, initialData } from "../data/initial-data";
 import { createReceiptNumber, makeId } from "../utils/format";
 import { api } from "../services/api";
 
-const STORAGE_KEY = "gnag-zone5-workspace-v1";
+// Delete old cache if present
+try {
+  localStorage.removeItem("gnag-zone5-workspace-v1");
+} catch {}
+
+const STORAGE_KEY = "gnag-zone5-workspace-v2";
 const AssociationContext = createContext(null);
 const today = () => new Date().toISOString().slice(0, 10);
 

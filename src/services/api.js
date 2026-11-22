@@ -62,8 +62,11 @@ export const api = {
   createBill: (data) => request("/finance/bills", { method: "POST", body: JSON.stringify(data) }),
   deleteBill: (id) => request(`/finance/bills/${id}`, { method: "DELETE" }),
   getPayments: () => request("/finance/payments"),
-  recordPayment: (billId, amount, method) =>
-    request("/finance/payments", { method: "POST", body: JSON.stringify({ billId, amount, method }) }),
+  recordPayment: (billId, amount, method, memberEmail = "", memberPhone = "") =>
+    request("/finance/payments", {
+      method: "POST",
+      body: JSON.stringify({ billId, amount, method, memberEmail, memberPhone }),
+    }),
   getFinanceSummary: () => request("/finance/summary"),
 
   // Activity

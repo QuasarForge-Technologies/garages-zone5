@@ -22,6 +22,9 @@ type Config struct {
 	JWTSecret          string
 	JWTExpirationHours int
 	AllowedOrigins     []string
+	ResendAPIKey       string
+	EmailFrom          string
+	ResendOverrideTo   string
 }
 
 func LoadConfig() *Config {
@@ -54,6 +57,9 @@ func LoadConfig() *Config {
 		JWTSecret:          getEnv("JWT_SECRET", "zone5-gnag-secret-key-2026-garages-auth"),
 		JWTExpirationHours: expHours,
 		AllowedOrigins:     origins,
+		ResendAPIKey:       getEnv("RESEND_API_KEY", "re_UHQCgKVH_14cvM1t8HJY1SB391CE1BTbQ"),
+		EmailFrom:          getEnv("EMAIL_FROM", "onboarding@resend.dev"),
+		ResendOverrideTo:   getEnv("RESEND_OVERRIDE_TO", "daudalaramadan@gmail.com"),
 	}
 }
 

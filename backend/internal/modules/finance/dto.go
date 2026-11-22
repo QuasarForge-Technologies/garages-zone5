@@ -18,6 +18,8 @@ type CreateBillDTO struct {
 	Description string  `json:"description" binding:"required"`
 	Amount      float64 `json:"amount" binding:"required,gt=0"`
 	Due         string  `json:"due" binding:"required"`
+	MemberEmail string  `json:"memberEmail"`
+	MemberPhone string  `json:"memberPhone"`
 }
 
 type PaymentDTO struct {
@@ -32,9 +34,11 @@ type PaymentDTO struct {
 }
 
 type RecordPaymentDTO struct {
-	BillID string  `json:"billId" binding:"required"`
-	Amount float64 `json:"amount" binding:"required,gt=0"`
-	Method string  `json:"method" binding:"required"`
+	BillID      string  `json:"billId" binding:"required"`
+	Amount      float64 `json:"amount" binding:"required,gt=0"`
+	Method      string  `json:"method" binding:"required"`
+	MemberEmail string  `json:"memberEmail"`
+	MemberPhone string  `json:"memberPhone"`
 }
 
 type FinanceSummaryDTO struct {

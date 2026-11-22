@@ -21,6 +21,7 @@ import (
 	"garages-zone5-backend/internal/modules/plots"
 	"garages-zone5-backend/internal/modules/users"
 	"garages-zone5-backend/internal/modules/workshops"
+	"garages-zone5-backend/internal/platform/mailer"
 	"garages-zone5-backend/internal/platform/response"
 
 	"github.com/gin-gonic/gin"
@@ -60,7 +61,8 @@ func main() {
 	workshopService := workshops.NewService(workshopRepo)
 	appService := applications.NewService(appRepo, memberService)
 	plotService := plots.NewService(plotRepo)
-	financeService := finance.NewService(financeRepo)
+	emailService := mailer.NewResendMailer(cfg.ResendAPIKey, cfg.EmailFrom, cfg.ResendOverrideTo)
+	financeService := finance.NewService(financeRepo, memberService, emailService)
 	activityService := activity.NewService(activityRepo)
 
 	// 6. Initialize Handlers

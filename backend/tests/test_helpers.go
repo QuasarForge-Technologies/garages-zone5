@@ -12,6 +12,7 @@ import (
 	"garages-zone5-backend/internal/modules/plots"
 	"garages-zone5-backend/internal/modules/users"
 	"garages-zone5-backend/internal/modules/workshops"
+	"garages-zone5-backend/internal/platform/mailer"
 
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
@@ -50,7 +51,7 @@ func SetupTestRouter() (*gin.Engine, *gorm.DB, *config.Config) {
 	workshopService := workshops.NewService(workshopRepo)
 	appService := applications.NewService(appRepo, memberService)
 	plotService := plots.NewService(plotRepo)
-	financeService := finance.NewService(financeRepo)
+	financeService := finance.NewService(financeRepo, memberService, mailer.NewResendMailer("", "", ""))
 	activityService := activity.NewService(activityRepo)
 
 	userHandler := users.NewHandler(userService)

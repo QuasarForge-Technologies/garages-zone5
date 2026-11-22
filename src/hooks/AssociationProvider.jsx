@@ -262,16 +262,17 @@ export function AssociationProvider({ children }) {
     }
   }, [data.payments, notify, refreshData]);
 
-  const recordPayment = useCallback(async (billId, amount, method) => {
+  const recordPayment = useCallback(async (billId, amount, method, memberEmail = "", memberPhone = "") => {
     const bill = data.bills.find((item) => item.id === billId);
     if (!bill || amount <= 0 || amount > bill.amount - bill.paid) {
       notify("Payment not recorded", "Choose an open bill and enter an amount within its outstanding balance.");
       return false;
     }
     try {
-      const res = await api.recordPayment(billId, amount, method);
+      const res = await api.recordPayment(billId, amount, method, memberEmail, memberPhone);
       const payment = res?.data;
-      notify("Payment recorded in DB", `Receipt ${payment?.receiptNo || "generated"} saved to the database.`);
+      const targetNotice = memberEmail ? `Receipt ${payment?.receiptNo || "generated"} sent to ${memberEmail}.` : `Receipt ${payment?.receiptNo || "generated"} saved to database.`;
+      notify("Payment recorded", targetNotice);
       await refreshData();
       return true;
     } catch (err) {

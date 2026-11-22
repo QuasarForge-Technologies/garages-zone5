@@ -3,10 +3,14 @@ package finance
 import (
 	"context"
 	"fmt"
+	"log"
 	"math/rand"
+	"strings"
 	"time"
 
+	"garages-zone5-backend/internal/modules/members"
 	appErrors "garages-zone5-backend/internal/platform/errors"
+	"garages-zone5-backend/internal/platform/mailer"
 )
 
 type Service interface {
@@ -21,11 +25,17 @@ type Service interface {
 }
 
 type service struct {
-	repo Repository
+	repo          Repository
+	memberService members.Service
+	mailer        mailer.Mailer
 }
 
-func NewService(repo Repository) Service {
-	return &service{repo: repo}
+func NewService(repo Repository, memberService members.Service, mailer mailer.Mailer) Service {
+	return &service{
+		repo:          repo,
+		memberService: memberService,
+		mailer:        mailer,
+	}
 }
 
 func (s *service) GetAllBills(ctx context.Context) ([]BillDTO, error) {
@@ -70,6 +80,51 @@ func (s *service) CreateBill(ctx context.Context, input CreateBillDTO) (*BillDTO
 
 	if err := s.repo.CreateBill(ctx, b); err != nil {
 		return nil, err
+	}
+
+	// Send invoice notification email asynchronously
+	if s.mailer != nil && s.memberService != nil && input.MemberID != "" {
+		memberID := input.MemberID
+		billID := b.ID
+		billDesc := b.Description
+		billAmount := b.Amount
+		billIssued := b.Issued
+		billDue := b.Due
+		customEmail := strings.TrimSpace(input.MemberEmail)
+		customPhone := strings.TrimSpace(input.MemberPhone)
+
+		go func() {
+			bgCtx := context.Background()
+			member, err := s.memberService.GetByID(bgCtx, memberID)
+			if err != nil || member == nil {
+				log.Printf("[Email] Could not load member '%s' for bill notification: %v", memberID, err)
+				return
+			}
+
+			// If the user provided/corrected member email or phone during bill creation, update member record
+			if customEmail != "" && (member.Email != customEmail || (customPhone != "" && member.Phone != customPhone)) {
+				up := members.UpdateMemberDTO{Email: customEmail}
+				if customPhone != "" {
+					up.Phone = customPhone
+				}
+				if _, err := s.memberService.Update(bgCtx, memberID, up); err != nil {
+					log.Printf("[Email] Warning: could not update member contact info: %v", err)
+				}
+			}
+
+			targetEmail := customEmail
+			if targetEmail == "" {
+				targetEmail = member.Email
+			}
+			if targetEmail == "" {
+				log.Printf("[Email] Member %s (%s) has no email on file; skipping bill notification", member.Name, member.MemberNo)
+				return
+			}
+
+			if err := s.mailer.SendBillNotification(bgCtx, targetEmail, member.Name, member.MemberNo, billID, billDesc, billAmount, billIssued, billDue); err != nil {
+				log.Printf("[Email] Failed to send bill notification to %s: %v", targetEmail, err)
+			}
+		}()
 	}
 
 	dto := ToBillDTO(b)
@@ -140,6 +195,53 @@ func (s *service) RecordPayment(ctx context.Context, input RecordPaymentDTO) (*P
 
 	if err := s.repo.UpdateBill(ctx, bill); err != nil {
 		return nil, err
+	}
+
+	// Send payment receipt email asynchronously
+	if s.mailer != nil && s.memberService != nil && bill.MemberID != "" {
+		memberID := bill.MemberID
+		receiptNo := payment.ReceiptNo
+		billDesc := bill.Description
+		payAmount := payment.Amount
+		remBalance := bill.Amount - bill.Paid
+		payDate := payment.Date
+		payMethod := payment.Method
+		billStat := bill.Status
+		customEmail := strings.TrimSpace(input.MemberEmail)
+		customPhone := strings.TrimSpace(input.MemberPhone)
+
+		go func() {
+			bgCtx := context.Background()
+			member, err := s.memberService.GetByID(bgCtx, memberID)
+			if err != nil || member == nil {
+				log.Printf("[Email] Could not load member '%s' for payment receipt: %v", memberID, err)
+				return
+			}
+
+			// If the user provided/confirmed member email or phone during payment recording, update member record
+			if customEmail != "" && (member.Email != customEmail || (customPhone != "" && member.Phone != customPhone)) {
+				up := members.UpdateMemberDTO{Email: customEmail}
+				if customPhone != "" {
+					up.Phone = customPhone
+				}
+				if _, err := s.memberService.Update(bgCtx, memberID, up); err != nil {
+					log.Printf("[Email] Warning: could not update member contact info: %v", err)
+				}
+			}
+
+			targetEmail := customEmail
+			if targetEmail == "" {
+				targetEmail = member.Email
+			}
+			if targetEmail == "" {
+				log.Printf("[Email] Member %s (%s) has no email on file; skipping payment receipt email", member.Name, member.MemberNo)
+				return
+			}
+
+			if err := s.mailer.SendPaymentReceipt(bgCtx, targetEmail, member.Name, member.MemberNo, receiptNo, billDesc, payAmount, remBalance, payDate, payMethod, billStat); err != nil {
+				log.Printf("[Email] Failed to send payment receipt to %s: %v", targetEmail, err)
+			}
+		}()
 	}
 
 	dto := ToPaymentDTO(payment)

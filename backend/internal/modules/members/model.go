@@ -15,9 +15,11 @@ type Member struct {
 	Specialization       string    `gorm:"type:varchar(100)" json:"specialization"`
 	Joined               string    `gorm:"type:varchar(20)" json:"joined"`
 	Status               string    `gorm:"type:varchar(50);default:'Active'" json:"status"` // Active, Probation, Suspended, Retired
+	Photo                string    `gorm:"type:text" json:"photo"`
 	NextOfKinName        string    `gorm:"type:varchar(150)" json:"nextOfKinName"`
 	NextOfKinRelationship string   `gorm:"type:varchar(100)" json:"nextOfKinRelationship"`
 	NextOfKinPhone       string    `gorm:"type:varchar(50)" json:"nextOfKinPhone"`
+	NextOfKinPhoto       string    `gorm:"type:text" json:"nextOfKinPhoto"`
 	CreatedAt            time.Time `json:"created_at"`
 	UpdatedAt            time.Time `json:"updated_at"`
 }

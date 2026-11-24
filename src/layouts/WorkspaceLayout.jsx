@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
-import { Activity, Bell, ChevronRight, CircleDollarSign, ClipboardCheck, FileBarChart2, Grid2X2, Landmark, Menu, ShieldCheck, Users, Wrench, X } from "lucide-react";
+import { Activity, Bell, ChevronRight, CircleDollarSign, ClipboardCheck, FileBarChart2, FileText, Grid2X2, Landmark, Menu, ShieldCheck, Users, Wrench, X } from "lucide-react";
 import { useAssociation } from "../hooks/AssociationProvider";
 import { ToastViewport } from "../components/ui";
 
@@ -10,6 +10,7 @@ const navigation = [
     { to: "/dashboard", label: "Overview", icon: Grid2X2 },
     { to: "/members", label: "Members", icon: Users },
     { to: "/applications", label: "Applications", icon: ClipboardCheck },
+    { to: "/apply", label: "Registration Form", icon: FileText },
     { to: "/workshops", label: "Workshops", icon: Wrench },
   ] },
   { title: "Association", items: [
@@ -25,6 +26,8 @@ const navigation = [
 ];
 
 const pageLabels = Object.fromEntries(navigation.flatMap((group) => group.items.map(({ to, label }) => [to, label])));
+pageLabels["/apply"] = "GNAG Registration Form";
+pageLabels["/register"] = "GNAG Registration Form";
 pageLabels["/activity"] = "Activity log";
 pageLabels["/settings"] = "Settings";
 

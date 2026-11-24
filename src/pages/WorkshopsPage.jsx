@@ -28,7 +28,7 @@ export default function WorkshopsPage() {
   };
 
   const columns = useMemo(() => [
-    { key: "name", label: "Workshop", sortable: true, render: (workshop) => <div className="flex items-center gap-3"><span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-soft text-brand"><Wrench size={16} /></span><div><p className="font-semibold text-ink">{workshop.name}</p><p className="mt-1 flex items-center gap-1 text-[10px] text-slate-400"><MapPin size={11} />{workshop.location}</p></div></div> },
+    { key: "name", label: "Company name", sortable: true, render: (workshop) => <div className="flex items-center gap-3"><span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-soft text-brand"><Wrench size={16} /></span><div><p className="font-semibold text-ink">{workshop.name}</p><p className="mt-1 flex items-center gap-1 text-[10px] text-slate-400"><MapPin size={11} />{workshop.location}</p></div></div> },
     { key: "specialization", label: "Specialization", sortable: true },
     { key: "services", label: "Services" },
     { key: "qualification", label: "Qualification", render: (workshop) => workshop.qualification || "Not provided" },
@@ -42,7 +42,7 @@ export default function WorkshopsPage() {
     <Panel title="Workshop directory" description="Workshop records and member counts are maintained locally."><DataTable rows={visible} columns={columns} searchFields={["name", "location", "services", "specialization", "qualification"]} emptyText="No workshop records match this search." /></Panel>
     {editing && <Dialog title={editing.id ? "Edit workshop" : "Register workshop"} description="Add workshop location, services and optional qualifications." onClose={() => setEditing(null)}>
       <form onSubmit={save} className="space-y-4">
-        <FormField label="Workshop name"><input required name="name" autoFocus defaultValue={editing.name} className={inputClass} placeholder="Adom Auto Care" /></FormField>
+        <FormField label="Company name"><input required name="name" autoFocus defaultValue={editing.name} className={inputClass} placeholder="Adom Auto Care" /></FormField>
         <FormField label="Location"><input required name="location" defaultValue={editing.location} className={inputClass} placeholder="Ejisu, Ashanti Region" /></FormField>
         <FormField label="Services"><textarea required name="services" rows="2" defaultValue={editing.services} className={`${inputClass} h-auto py-2.5`} placeholder="General servicing, electrical repairs" /></FormField>
         <FormField label="Specialization"><input required name="specialization" defaultValue={editing.specialization} className={inputClass} placeholder="Auto electrical" /></FormField>

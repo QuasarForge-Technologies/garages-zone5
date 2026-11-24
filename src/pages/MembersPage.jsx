@@ -49,7 +49,7 @@ export default function MembersPage() {
   };
 
   const columns = [
-    { key: "name", label: "Member", sortable: true, render: (member) => <div className="flex items-center gap-3"><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-soft text-[10px] font-bold text-brand">{getInitials(member.name)}</span><div><p className="font-semibold text-ink">{member.name}</p><p className="mt-1 text-[10px] text-slate-400">{member.email}</p></div></div> },
+    { key: "name", label: "Member", sortable: true, render: (member) => <div className="flex items-center gap-3">{member.photo ? <img src={member.photo} alt={member.name} className="h-9 w-9 shrink-0 rounded-full object-cover border border-slate-200 shadow-sm" /> : <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-soft text-[10px] font-bold text-brand">{getInitials(member.name)}</span>}<div><p className="font-semibold text-ink">{member.name}</p><p className="mt-1 text-[10px] text-slate-400">{member.email}</p></div></div> },
     { key: "memberNo", label: "Member number", sortable: true, className: "font-medium text-slate-600" },
     { key: "workshopId", label: "Workshop & specialization", sortable: true, sortValue: (member) => getWorkshopName(member.workshopId, workshops), render: (member) => <><p className="font-medium">{getWorkshopName(member.workshopId, workshops)}</p><p className="mt-1 text-[10px] text-slate-400">{member.specialization} · {member.chapter || workshops.find((item) => item.id === member.workshopId)?.location}</p></> },
     { key: "phone", label: "Phone", sortable: true },

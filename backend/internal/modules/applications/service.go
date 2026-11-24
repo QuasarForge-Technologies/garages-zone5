@@ -51,26 +51,76 @@ func (s *service) Create(ctx context.Context, input CreateApplicationDTO) (*Appl
 	id := fmt.Sprintf("APP-%d%03d", time.Now().Unix()%100000, rand.Intn(1000))
 	submitted := time.Now().Format("2006-01-02")
 
-	var nokName, nokRel, nokPhone string
+	var nokName, nokRel, nokPhone, nokPhoto string
 	if input.NextOfKin != nil {
 		nokName = input.NextOfKin.Name
 		nokRel = input.NextOfKin.Relationship
 		nokPhone = input.NextOfKin.Phone
+		nokPhoto = input.NextOfKin.Photo
+	}
+	if nokPhoto == "" && input.NextOfKinPhoto != "" {
+		nokPhoto = input.NextOfKinPhoto
+	}
+
+	declarationDate := input.DeclarationDate
+	if declarationDate == "" {
+		declarationDate = submitted
 	}
 
 	app := &Application{
-		ID:                    id,
-		Applicant:             input.Applicant,
-		Phone:                 input.Phone,
-		Email:                 input.Email,
-		WorkshopID:            input.WorkshopID,
-		Chapter:               input.Chapter,
-		Specialization:        input.Specialization,
-		Status:                "Pending review",
-		Submitted:             submitted,
-		NextOfKinName:         nokName,
-		NextOfKinRelationship: nokRel,
-		NextOfKinPhone:        nokPhone,
+		ID:                        id,
+		Applicant:                 input.Applicant,
+		Phone:                     input.Phone,
+		Email:                     input.Email,
+		WorkshopID:                input.WorkshopID,
+		Chapter:                   input.Chapter,
+		Specialization:            input.Specialization,
+		Status:                    "Pending review",
+		Submitted:                 submitted,
+		Photo:                     input.Photo,
+		Nationality:               input.Nationality,
+		Region:                    input.Region,
+		Zone:                      input.Zone,
+		HomeTown:                  input.HomeTown,
+		District:                  input.District,
+		MaritalStatus:             input.MaritalStatus,
+		DependentsCount:           input.DependentsCount,
+		ResidentialAddress:        input.ResidentialAddress,
+		DigitalAddress:            input.DigitalAddress,
+		NearestLandmark:           input.NearestLandmark,
+		VoterIDNo:                 input.VoterIDNo,
+		GhanaCardNo:               input.GhanaCardNo,
+		PassportNo:                input.PassportNo,
+		DriverLicenseNo:           input.DriverLicenseNo,
+		NHIANo:                    input.NHIANo,
+		SpouseName:                input.SpouseName,
+		SpousePhone:               input.SpousePhone,
+		MotherName:                input.MotherName,
+		MotherDOB:                 input.MotherDOB,
+		MotherPhone:               input.MotherPhone,
+		FatherName:                input.FatherName,
+		FatherDOB:                 input.FatherDOB,
+		FatherPhone:               input.FatherPhone,
+		ChildrenCount:             input.ChildrenCount,
+		NextOfKinName:             nokName,
+		NextOfKinRelationship:     nokRel,
+		NextOfKinPhone:            nokPhone,
+		NextOfKinPhoto:            nokPhoto,
+		IsExecutive:               input.IsExecutive,
+		ExecutiveNationalPosition: input.ExecutiveNationalPosition,
+		ExecutiveRegionalPosition: input.ExecutiveRegionalPosition,
+		ExecutiveZonalPosition:    input.ExecutiveZonalPosition,
+		MembershipCategory:        input.MembershipCategory,
+		TradeType:                 input.TradeType,
+		ShopName:                  input.ShopName,
+		ShopLocation:              input.ShopLocation,
+		MembershipDuration:        input.MembershipDuration,
+		WorkersCount:              input.WorkersCount,
+		Signature:                 input.Signature,
+		DeclarationAccepted:       input.DeclarationAccepted,
+		DeclarationDate:           declarationDate,
+		OurRef:                    input.OurRef,
+		YourRef:                   input.YourRef,
 	}
 
 	if err := s.repo.Create(ctx, app); err != nil {
@@ -106,10 +156,12 @@ func (s *service) Review(ctx context.Context, id string, input ReviewApplication
 			Specialization: app.Specialization,
 			Joined:         today,
 			Status:         "Active",
+			Photo:          app.Photo,
 			NextOfKin: &members.NextOfKinDTO{
 				Name:         app.NextOfKinName,
 				Relationship: app.NextOfKinRelationship,
 				Phone:        app.NextOfKinPhone,
+				Photo:        app.NextOfKinPhoto,
 			},
 		})
 		if err == nil && newMember != nil {

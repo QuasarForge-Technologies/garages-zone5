@@ -4,6 +4,7 @@ type NextOfKinDTO struct {
 	Name         string `json:"name"`
 	Relationship string `json:"relationship"`
 	Phone        string `json:"phone"`
+	Photo        string `json:"photo,omitempty"`
 }
 
 type MemberResponseDTO struct {
@@ -17,6 +18,7 @@ type MemberResponseDTO struct {
 	Specialization string       `json:"specialization"`
 	Joined         string       `json:"joined"`
 	Status         string       `json:"status"`
+	Photo          string       `json:"photo,omitempty"`
 	NextOfKin      NextOfKinDTO `json:"nextOfKin"`
 }
 
@@ -29,6 +31,7 @@ type CreateMemberDTO struct {
 	Specialization string        `json:"specialization"`
 	Joined         string        `json:"joined"`
 	Status         string        `json:"status"`
+	Photo          string        `json:"photo"`
 	NextOfKin      *NextOfKinDTO `json:"nextOfKin"`
 }
 
@@ -41,6 +44,7 @@ type UpdateMemberDTO struct {
 	Specialization string        `json:"specialization"`
 	Joined         string        `json:"joined"`
 	Status         string        `json:"status"`
+	Photo          string        `json:"photo"`
 	NextOfKin      *NextOfKinDTO `json:"nextOfKin"`
 }
 
@@ -56,10 +60,12 @@ func ToMemberDTO(m *Member) MemberResponseDTO {
 		Specialization: m.Specialization,
 		Joined:         m.Joined,
 		Status:         m.Status,
+		Photo:          m.Photo,
 		NextOfKin: NextOfKinDTO{
 			Name:         m.NextOfKinName,
 			Relationship: m.NextOfKinRelationship,
 			Phone:        m.NextOfKinPhone,
+			Photo:        m.NextOfKinPhoto,
 		},
 	}
 }

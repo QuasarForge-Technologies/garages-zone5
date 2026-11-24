@@ -71,11 +71,12 @@ func (s *service) Create(ctx context.Context, input CreateMemberDTO) (*MemberRes
 		status = "Active"
 	}
 
-	var nokName, nokRel, nokPhone string
+	var nokName, nokRel, nokPhone, nokPhoto string
 	if input.NextOfKin != nil {
 		nokName = input.NextOfKin.Name
 		nokRel = input.NextOfKin.Relationship
 		nokPhone = input.NextOfKin.Phone
+		nokPhoto = input.NextOfKin.Photo
 	}
 
 	m := &Member{
@@ -89,9 +90,11 @@ func (s *service) Create(ctx context.Context, input CreateMemberDTO) (*MemberRes
 		Specialization:        input.Specialization,
 		Joined:                joined,
 		Status:                status,
+		Photo:                 input.Photo,
 		NextOfKinName:         nokName,
 		NextOfKinRelationship: nokRel,
 		NextOfKinPhone:        nokPhone,
+		NextOfKinPhoto:        nokPhoto,
 	}
 
 	if err := s.repo.Create(ctx, m); err != nil {
@@ -135,10 +138,16 @@ func (s *service) Update(ctx context.Context, id string, input UpdateMemberDTO) 
 	if input.Joined != "" {
 		m.Joined = input.Joined
 	}
+	if input.Photo != "" {
+		m.Photo = input.Photo
+	}
 	if input.NextOfKin != nil {
 		m.NextOfKinName = input.NextOfKin.Name
 		m.NextOfKinRelationship = input.NextOfKin.Relationship
 		m.NextOfKinPhone = input.NextOfKin.Phone
+		if input.NextOfKin.Photo != "" {
+			m.NextOfKinPhoto = input.NextOfKin.Photo
+		}
 	}
 
 	if err := s.repo.Update(ctx, m); err != nil {

@@ -136,9 +136,17 @@ export default function NextOfKinPage() {
         sortable: true,
         render: (member) => (
           <div className="flex items-center gap-3">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-soft text-[10px] font-bold text-brand">
-              {getInitials(member.name)}
-            </span>
+            {member.photo ? (
+              <img
+                src={member.photo}
+                alt={member.name}
+                className="h-9 w-9 shrink-0 rounded-full object-cover border border-slate-200 shadow-sm"
+              />
+            ) : (
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-soft text-[10px] font-bold text-brand">
+                {getInitials(member.name)}
+              </span>
+            )}
             <div>
               <p className="font-semibold text-ink">{member.name}</p>
               <p className="mt-0.5 text-[10px] text-slate-400">{member.memberNo} · {member.phone}</p>
@@ -153,8 +161,17 @@ export default function NextOfKinPage() {
         sortValue: (member) => member.nextOfKin?.name ?? "",
         render: (member) =>
           member.hasKin ? (
-            <div>
-              <p className="font-semibold text-slate-800">{member.nextOfKin.name}</p>
+            <div className="flex items-center gap-2.5">
+              {member.nextOfKin?.photo ? (
+                <img
+                  src={member.nextOfKin.photo}
+                  alt={member.nextOfKin.name}
+                  className="h-8 w-8 shrink-0 rounded-full object-cover border border-slate-200 shadow-sm"
+                />
+              ) : null}
+              <div>
+                <p className="font-semibold text-slate-800">{member.nextOfKin.name}</p>
+              </div>
             </div>
           ) : (
             <span className="inline-flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-700">

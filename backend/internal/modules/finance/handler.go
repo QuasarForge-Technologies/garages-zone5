@@ -63,6 +63,27 @@ func (h *Handler) CreateBill(c *gin.Context) {
 	response.Success(c, http.StatusCreated, "Bill created successfully", data)
 }
 
+func (h *Handler) CreateBatchBills(c *gin.Context) {
+	var input CreateBatchBillsDTO
+	if err := c.ShouldBindJSON(&input); err != nil {
+		response.BadRequest(c, "Invalid input", err.Error())
+		return
+	}
+
+	data, err := h.service.CreateBatchBills(c.Request.Context(), input)
+	if err != nil {
+		var appErr *appErrors.AppError
+		if errors.As(err, &appErr) {
+			response.Error(c, appErr.StatusCode, appErr.Message, nil)
+			return
+		}
+		response.InternalServerError(c, err.Error())
+		return
+	}
+
+	response.Success(c, http.StatusCreated, "Bills created successfully", data)
+}
+
 func (h *Handler) DeleteBill(c *gin.Context) {
 	id := c.Param("id")
 	if err := h.service.DeleteBill(c.Request.Context(), id); err != nil {

@@ -22,6 +22,22 @@ type CreateBillDTO struct {
 	MemberPhone string  `json:"memberPhone"`
 }
 
+type CreateBatchItemDTO struct {
+	MemberID    string  `json:"memberId" binding:"required"`
+	MemberName  string  `json:"memberName" binding:"required"`
+	Amount      float64 `json:"amount" binding:"required,gt=0"`
+	MemberEmail string  `json:"memberEmail"`
+	MemberPhone string  `json:"memberPhone"`
+	Description string  `json:"description"`
+}
+
+type CreateBatchBillsDTO struct {
+	Category    string               `json:"category"`
+	Description string               `json:"description" binding:"required"`
+	Due         string               `json:"due" binding:"required"`
+	Bills       []CreateBatchItemDTO `json:"bills" binding:"required,min=1"`
+}
+
 type PaymentDTO struct {
 	ID           string  `json:"id"`
 	ReceiptNo    string  `json:"receiptNo"`

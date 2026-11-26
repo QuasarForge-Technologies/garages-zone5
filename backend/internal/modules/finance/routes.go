@@ -14,6 +14,7 @@ func RegisterRoutes(rg *gin.RouterGroup, handler *Handler, authMiddleware gin.Ha
 	group.GET("/bills", handler.GetAllBills)
 	group.GET("/bills/:id", handler.GetBillByID)
 	group.POST("/bills", handler.CreateBill)
+	group.POST("/bills/batch", handler.CreateBatchBills)
 	group.DELETE("/bills/:id", handler.DeleteBill)
 
 	// Payments

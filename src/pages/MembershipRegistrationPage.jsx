@@ -47,17 +47,15 @@ const GHANA_REGIONS = [
 ];
 
 const TRADES = [
-  "Engine Mechanics & Overhauling",
-  "Auto Electrical & ECU Diagnostics",
-  "Body Works, Panel Beating & Spraying",
-  "Vulcanizing & Wheel Alignment",
-  "Auto Air Conditioning & Refrigeration",
-  "Transmission & Gearbox Specialist",
-  "Upholstery & Interior Trimming",
-  "Diesel Fuel Injection Specialist",
-  "Auto Fabrication & Welding",
-  "Spare Parts & Component Merchant",
-  "Other Trade Specialization",
+  "Auto Mechanics",
+  "Auto Electricals",
+  "Welding & Fabrications",
+  "Autobody Works",
+  "Air Conditioning & Refrigeration",
+  "Upholstery",
+  "Machining",
+  "Auto Spraying",
+  "Sale of Spare Parts",
 ];
 
 // Helper to compress and convert image files to lightweight base64 data URLs

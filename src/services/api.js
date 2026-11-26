@@ -1,9 +1,19 @@
 const API_BASE = "http://localhost:8080/api/v1";
 
+function getAuthToken() {
+  try {
+    return localStorage.getItem("gnag-auth-token") || "";
+  } catch {
+    return "";
+  }
+}
+
 async function request(endpoint, options = {}) {
   const url = `${API_BASE}${endpoint}`;
+  const token = getAuthToken();
   const headers = {
     "Content-Type": "application/json",
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
     ...(options.headers || {}),
   };
 
@@ -12,6 +22,12 @@ async function request(endpoint, options = {}) {
     const json = await response.json().catch(() => null);
 
     if (!response.ok) {
+      // If token expired or invalid, clear it
+      if (response.status === 401 && token) {
+        localStorage.removeItem("gnag-auth-token");
+        localStorage.removeItem("gnag-auth-user");
+        window.dispatchEvent(new Event("gnag-auth-expired"));
+      }
       const errorMsg = json?.error?.message || json?.message || `HTTP error ${response.status}`;
       throw new Error(errorMsg);
     }
@@ -60,6 +76,7 @@ export const api = {
   // Finance
   getBills: () => request("/finance/bills"),
   createBill: (data) => request("/finance/bills", { method: "POST", body: JSON.stringify(data) }),
+  createBatchBills: (data) => request("/finance/bills/batch", { method: "POST", body: JSON.stringify(data) }),
   deleteBill: (id) => request(`/finance/bills/${id}`, { method: "DELETE" }),
   getPayments: () => request("/finance/payments"),
   recordPayment: (billId, amount, method, memberEmail = "", memberPhone = "") =>

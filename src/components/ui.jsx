@@ -101,7 +101,7 @@ export function Dialog({ title, description, children, onClose, wide = false }) 
   }, [onClose]);
   return <AnimatePresence>
     <motion.div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-slate-950/45 p-4 backdrop-blur-[2px]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-      <motion.section role="dialog" aria-modal="true" aria-labelledby="dialog-title" initial={{ opacity: 0, y: 12, scale: .98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 8, scale: .98 }} className={`my-auto max-h-[92vh] w-full overflow-y-auto rounded-2xl bg-white shadow-float ${wide ? "max-w-2xl" : "max-w-lg"}`}>
+      <motion.section role="dialog" aria-modal="true" aria-labelledby="dialog-title" initial={{ opacity: 0, y: 12, scale: .98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 8, scale: .98 }} className={`my-auto max-h-[92vh] w-full overflow-y-auto rounded-2xl bg-white shadow-float ${wide ? "max-w-3xl" : "max-w-lg"}`}>
         <div className="flex items-start justify-between gap-4 border-b border-slate-100 px-5 py-4"><div><h2 id="dialog-title" className="text-base font-semibold text-ink">{title}</h2><p className="mt-1 text-xs leading-5 text-muted">{description}</p></div><button onClick={onClose} aria-label="Close dialog" className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-ink"><X size={18} /></button></div>
         <div className="p-5">{children}</div>
       </motion.section>

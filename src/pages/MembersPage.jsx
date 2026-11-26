@@ -5,7 +5,19 @@ import { currency, getInitials } from "../utils/format";
 import { Badge, Button, ConfirmDialog, DataTable, Dialog, FormField, inputClass, MetricCard, Panel } from "../components/ui";
 import { PageHeading } from "./DashboardPage";
 
-const emptyMember = { name: "", phone: "", email: "", workshopId: "", chapter: "", specialization: "", joined: new Date().toISOString().slice(0, 10), status: "Active", nextOfKin: { name: "", relationship: "", phone: "" } };
+export const SPECIALIZATIONS = [
+  "Auto Mechanics",
+  "Auto Electricals",
+  "Welding & Fabrications",
+  "Autobody Works",
+  "Air Conditioning & Refrigeration",
+  "Upholstery",
+  "Machining",
+  "Auto Spraying",
+  "Sale of Spare Parts",
+];
+
+const emptyMember = { name: "", phone: "", email: "", workshopId: "", chapter: "", specialization: "Auto Mechanics", joined: new Date().toISOString().slice(0, 10), status: "Active", nextOfKin: { name: "", relationship: "", phone: "" } };
 
 export default function MembersPage() {
   const { members, bills, workshops, addMember, updateMember, removeMember, notify } = useAssociation();
@@ -68,7 +80,35 @@ export default function MembersPage() {
       <form onSubmit={saveMember} className="space-y-4">
         <div className="grid gap-3 sm:grid-cols-2"><FormField label="Full name"><input name="name" required autoFocus defaultValue={editing.name} className={inputClass} placeholder="e.g. Efua Owusu" /></FormField><FormField label="Membership status"><select name="status" defaultValue={editing.status} className={inputClass}><option>Active</option><option>Pending</option></select></FormField></div>
         <div className="grid gap-3 sm:grid-cols-2"><FormField label="Phone"><input name="phone" required type="tel" pattern="\+?[0-9 ]{9,16}" defaultValue={editing.phone} className={inputClass} placeholder="+233 24 000 0000" /></FormField><FormField label="Email"><input name="email" required type="email" defaultValue={editing.email} className={inputClass} placeholder="member@example.com" /></FormField></div>
-        <div className="grid gap-3 sm:grid-cols-2"><FormField label="Workshop" hint="(optional)"><select name="workshopId" defaultValue={editing.workshopId} className={inputClass}><option value="">No workshop assigned</option>{workshops.map((workshop) => <option key={workshop.id} value={workshop.id}>{workshop.name}</option>)}</select></FormField><FormField label="Specialization"><input name="specialization" required defaultValue={editing.specialization} className={inputClass} placeholder="Engine diagnostics" /></FormField></div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <FormField label="Workshop" hint="(optional)">
+            <select name="workshopId" defaultValue={editing.workshopId} className={inputClass}>
+              <option value="">No workshop assigned</option>
+              {workshops.map((workshop) => (
+                <option key={workshop.id} value={workshop.id}>
+                  {workshop.name}
+                </option>
+              ))}
+            </select>
+          </FormField>
+          <FormField label="Specialization">
+            <select
+              name="specialization"
+              required
+              defaultValue={editing.specialization || "Auto Mechanics"}
+              className={inputClass}
+            >
+              {editing.specialization && !SPECIALIZATIONS.includes(editing.specialization) && (
+                <option value={editing.specialization}>{editing.specialization}</option>
+              )}
+              {SPECIALIZATIONS.map((spec) => (
+                <option key={spec} value={spec}>
+                  {spec}
+                </option>
+              ))}
+            </select>
+          </FormField>
+        </div>
         <FormField label="Chapter / location"><input name="chapter" defaultValue={editing.chapter || workshops.find((item) => item.id === editing.workshopId)?.location.split(",")[0]} className={inputClass} placeholder="Kumasi" /></FormField>
         <FormField label="Join date"><input name="joined" required type="date" defaultValue={editing.joined} className={inputClass} /></FormField>
         <div className="rounded-xl border border-slate-100 p-4"><p className="mb-3 text-xs font-semibold text-ink">Next of kin</p><div className="grid gap-3 sm:grid-cols-3"><FormField label="Name"><input name="kinName" defaultValue={editing.nextOfKin?.name} className={inputClass} /></FormField><FormField label="Relationship"><input name="kinRelationship" defaultValue={editing.nextOfKin?.relationship} className={inputClass} placeholder="Spouse" /></FormField><FormField label="Phone"><input name="kinPhone" type="tel" defaultValue={editing.nextOfKin?.phone} className={inputClass} /></FormField></div></div>

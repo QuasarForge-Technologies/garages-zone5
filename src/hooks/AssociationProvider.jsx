@@ -238,8 +238,36 @@ export function AssociationProvider({ children }) {
       }));
       notify("Bill created", "The charge has been saved to the database.");
       refreshData();
+      return true;
     } catch (err) {
       notify("Bill creation error", err.message);
+      return false;
+    }
+  }, [notify, refreshData]);
+
+  const addBatchBills = useCallback(async (batchPayload) => {
+    try {
+      const res = await api.createBatchBills(batchPayload);
+      const createdList = res?.data || [];
+      setData((current) => ({
+        ...current,
+        bills: [...createdList, ...current.bills.filter((b) => !createdList.some((c) => c.id === b.id))],
+        activity: [
+          {
+            id: makeId("ACT"),
+            label: "Batch bills allocated",
+            description: `${createdList.length || batchPayload.bills.length} bills · ${batchPayload.description}`,
+            date: today(),
+          },
+          ...current.activity,
+        ].slice(0, 40),
+      }));
+      notify("Bills created", `${createdList.length || batchPayload.bills.length} bills allocated successfully.`);
+      refreshData();
+      return true;
+    } catch (err) {
+      notify("Batch billing error", err.message);
+      return false;
     }
   }, [notify, refreshData]);
 
@@ -382,6 +410,7 @@ export function AssociationProvider({ children }) {
       updateWorkshop,
       removeWorkshop,
       addBill,
+      addBatchBills,
       removeBill,
       recordPayment,
       addPlot,
@@ -409,6 +438,7 @@ export function AssociationProvider({ children }) {
       updateWorkshop,
       removeWorkshop,
       addBill,
+      addBatchBills,
       removeBill,
       recordPayment,
       addPlot,

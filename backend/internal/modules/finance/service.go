@@ -17,6 +17,7 @@ type Service interface {
 	GetAllBills(ctx context.Context) ([]BillDTO, error)
 	GetBillByID(ctx context.Context, id string) (*BillDTO, error)
 	CreateBill(ctx context.Context, input CreateBillDTO) (*BillDTO, error)
+	CreateBatchBills(ctx context.Context, input CreateBatchBillsDTO) ([]BillDTO, error)
 	DeleteBill(ctx context.Context, id string) error
 
 	GetAllPayments(ctx context.Context) ([]PaymentDTO, error)
@@ -129,6 +130,82 @@ func (s *service) CreateBill(ctx context.Context, input CreateBillDTO) (*BillDTO
 
 	dto := ToBillDTO(b)
 	return &dto, nil
+}
+
+func (s *service) CreateBatchBills(ctx context.Context, input CreateBatchBillsDTO) ([]BillDTO, error) {
+	issued := time.Now().Format("2006-01-02")
+	status := "Pending"
+	if input.Due < issued {
+		status = "Overdue"
+	}
+
+	var createdBills []BillDTO
+	for _, item := range input.Bills {
+		id := fmt.Sprintf("BL-%d%03d", time.Now().Unix()%100000, rand.Intn(1000))
+		desc := strings.TrimSpace(item.Description)
+		if desc == "" {
+			desc = strings.TrimSpace(input.Description)
+		}
+		if input.Category != "" && !strings.HasPrefix(desc, input.Category) && input.Category != "Other" {
+			desc = fmt.Sprintf("%s · %s", input.Category, desc)
+		}
+
+		b := &Bill{
+			ID:          id,
+			MemberID:    item.MemberID,
+			MemberName:  item.MemberName,
+			Description: desc,
+			Amount:      item.Amount,
+			Paid:        0,
+			Issued:      issued,
+			Due:         input.Due,
+			Status:      status,
+		}
+
+		if err := s.repo.CreateBill(ctx, b); err != nil {
+			return nil, err
+		}
+
+		// Send invoice notification email asynchronously
+		if s.mailer != nil && s.memberService != nil && item.MemberID != "" {
+			memberID := item.MemberID
+			billID := b.ID
+			billDesc := b.Description
+			billAmount := b.Amount
+			billIssued := b.Issued
+			billDue := b.Due
+			customEmail := strings.TrimSpace(item.MemberEmail)
+			customPhone := strings.TrimSpace(item.MemberPhone)
+
+			go func() {
+				bgCtx := context.Background()
+				member, err := s.memberService.GetByID(bgCtx, memberID)
+				if err != nil || member == nil {
+					return
+				}
+
+				if customEmail != "" && (member.Email != customEmail || (customPhone != "" && member.Phone != customPhone)) {
+					up := members.UpdateMemberDTO{Email: customEmail}
+					if customPhone != "" {
+						up.Phone = customPhone
+					}
+					_, _ = s.memberService.Update(bgCtx, memberID, up)
+				}
+
+				targetEmail := customEmail
+				if targetEmail == "" {
+					targetEmail = member.Email
+				}
+				if targetEmail != "" {
+					_ = s.mailer.SendBillNotification(bgCtx, targetEmail, member.Name, member.MemberNo, billID, billDesc, billAmount, billIssued, billDue)
+				}
+			}()
+		}
+
+		createdBills = append(createdBills, ToBillDTO(b))
+	}
+
+	return createdBills, nil
 }
 
 func (s *service) DeleteBill(ctx context.Context, id string) error {

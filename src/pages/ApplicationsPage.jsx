@@ -419,12 +419,17 @@ export default function ApplicationsPage() {
             </div>
 
             <FormField label="Specialization" hint="(Required)">
-              <input
-                name="specialization"
-                required
-                className={inputClass}
-                placeholder="e.g. Auto electrical & ECU diagnostics"
-              />
+              <select name="specialization" required className={inputClass}>
+                <option value="Auto Mechanics">Auto Mechanics</option>
+                <option value="Auto Electricals">Auto Electricals</option>
+                <option value="Welding & Fabrications">Welding & Fabrications</option>
+                <option value="Autobody Works">Autobody Works</option>
+                <option value="Air Conditioning & Refrigeration">Air Conditioning & Refrigeration</option>
+                <option value="Upholstery">Upholstery</option>
+                <option value="Machining">Machining</option>
+                <option value="Auto Spraying">Auto Spraying</option>
+                <option value="Sale of Spare Parts">Sale of Spare Parts</option>
+              </select>
             </FormField>
 
             {/* 2. Next of Kin Section & Picture Upload */}

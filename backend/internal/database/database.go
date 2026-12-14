@@ -3,6 +3,8 @@ package database
 import (
 	"fmt"
 	"log"
+	"os"
+	"strings"
 
 	"garages-zone5-backend/internal/config"
 	"garages-zone5-backend/internal/modules/activity"
@@ -33,10 +35,16 @@ func Connect(cfg *config.Config) (*gorm.DB, error) {
 
 	switch cfg.DBDriver {
 	case "postgres":
-		dsn := fmt.Sprintf("host=%s user=%s password=%s dbname=%s port=%s sslmode=%s",
-			cfg.DBHost, cfg.DBUser, cfg.DBPassword, cfg.DBName, cfg.DBPort, cfg.DBSSLMode)
-		dialector = postgres.Open(dsn)
-		log.Printf("Connecting to PostgreSQL at %s:%s/%s...\n", cfg.DBHost, cfg.DBPort, cfg.DBName)
+		// Hosts such as Railway provide a single DATABASE_URL; use it when present.
+		if url := strings.TrimSpace(os.Getenv("DATABASE_URL")); url != "" {
+			dialector = postgres.Open(url)
+			log.Println("Connecting to PostgreSQL using DATABASE_URL...")
+		} else {
+			dsn := fmt.Sprintf("host=%s user=%s password=%s dbname=%s port=%s sslmode=%s",
+				cfg.DBHost, cfg.DBUser, cfg.DBPassword, cfg.DBName, cfg.DBPort, cfg.DBSSLMode)
+			dialector = postgres.Open(dsn)
+			log.Printf("Connecting to PostgreSQL at %s:%s/%s...\n", cfg.DBHost, cfg.DBPort, cfg.DBName)
+		}
 	case "sqlite":
 		fallthrough
 	default:

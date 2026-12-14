@@ -1,4 +1,6 @@
-const API_BASE = "http://localhost:8080/api/v1";
+// Use VITE_API_BASE when set; otherwise call the API on the same host the page was opened from,
+// so a phone on the same network reaches the laptop's backend instead of its own localhost.
+const API_BASE = import.meta.env.VITE_API_BASE || `http://${window.location.hostname}:8080/api/v1`;
 
 function getAuthToken() {
   try {

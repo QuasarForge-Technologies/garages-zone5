@@ -76,7 +76,8 @@ func ToBillDTO(b *Bill) BillDTO {
 		Paid:        b.Paid,
 		Issued:      b.Issued,
 		Due:         b.Due,
-		Status:      b.Status,
+		// Derived on every read so the status is never stale (e.g. an unpaid bill that has passed its due date).
+		Status: billStatus(b.Amount, b.Paid, b.Due, today()),
 	}
 }
 

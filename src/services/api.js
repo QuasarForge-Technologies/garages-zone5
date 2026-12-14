@@ -40,6 +40,17 @@ async function request(endpoint, options = {}) {
 }
 
 export const api = {
+  // Authentication
+  login: (email, password) => request("/auth/login", { method: "POST", body: JSON.stringify({ email, password }) }),
+  getMe: () => request("/auth/me"),
+  logout: () => request("/auth/logout", { method: "POST" }),
+
+  // Users
+  getUsers: () => request("/users"),
+  createUser: (data) => request("/users", { method: "POST", body: JSON.stringify(data) }),
+  updateUser: (id, data) => request(`/users/${id}`, { method: "PUT", body: JSON.stringify(data) }),
+  deleteUser: (id) => request(`/users/${id}`, { method: "DELETE" }),
+
   // Snapshot hydration
   getWorkspace: () => request("/workspace"),
   resetDatabase: () => request("/workspace/reset", { method: "POST" }),
@@ -48,6 +59,12 @@ export const api = {
   getMembers: () => request("/members"),
   getMember: (id) => request(`/members/${id}`),
   createMember: (data) => request("/members", { method: "POST", body: JSON.stringify(data) }),
+  approveMember: (id) => request(`/members/${id}/approve`, { method: "POST" }),
+  rejectMember: (id) => request(`/members/${id}/reject`, { method: "POST" }),
+  returnMember: (id, note) => request(`/members/${id}/return`, { method: "POST", body: JSON.stringify({ note }) }),
+  approvePlot: (id) => request(`/plots/${id}/approve`, { method: "POST" }),
+  rejectPlot: (id) => request(`/plots/${id}/reject`, { method: "POST" }),
+  resubmitMember: (id) => request(`/members/${id}/resubmit`, { method: "POST" }),
   updateMember: (id, data) => request(`/members/${id}`, { method: "PUT", body: JSON.stringify(data) }),
   deleteMember: (id) => request(`/members/${id}`, { method: "DELETE" }),
 

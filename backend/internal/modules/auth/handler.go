@@ -18,27 +18,6 @@ func NewHandler(service Service) *Handler {
 	return &Handler{service: service}
 }
 
-func (h *Handler) Register(c *gin.Context) {
-	var input RegisterDTO
-	if err := c.ShouldBindJSON(&input); err != nil {
-		response.BadRequest(c, "Validation failed", err.Error())
-		return
-	}
-
-	result, err := h.service.Register(c.Request.Context(), input)
-	if err != nil {
-		var appErr *appErrors.AppError
-		if errors.As(err, &appErr) {
-			response.Error(c, appErr.StatusCode, appErr.Message, nil)
-			return
-		}
-		response.InternalServerError(c, err.Error())
-		return
-	}
-
-	response.Success(c, http.StatusCreated, "User registered successfully", result)
-}
-
 func (h *Handler) Login(c *gin.Context) {
 	var input LoginDTO
 	if err := c.ShouldBindJSON(&input); err != nil {
@@ -53,7 +32,7 @@ func (h *Handler) Login(c *gin.Context) {
 			response.Error(c, appErr.StatusCode, appErr.Message, nil)
 			return
 		}
-		response.InternalServerError(c, err.Error())
+		response.InternalServerError(c, "sign-in failed")
 		return
 	}
 
@@ -80,7 +59,7 @@ func (h *Handler) Me(c *gin.Context) {
 			response.Error(c, appErr.StatusCode, appErr.Message, nil)
 			return
 		}
-		response.InternalServerError(c, err.Error())
+		response.InternalServerError(c, "failed to load profile")
 		return
 	}
 
@@ -88,6 +67,6 @@ func (h *Handler) Me(c *gin.Context) {
 }
 
 func (h *Handler) Logout(c *gin.Context) {
-	// For stateless JWT, client deletes token; API returns confirmation
+	// Tokens are stateless; the client discards its token. Returning success keeps the contract simple.
 	response.Success(c, http.StatusOK, "Logged out successfully", nil)
 }

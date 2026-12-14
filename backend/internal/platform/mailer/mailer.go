@@ -3,6 +3,7 @@ package mailer
 import (
 	"context"
 	"fmt"
+	"html"
 	"log"
 	"strings"
 
@@ -12,6 +13,15 @@ import (
 type Mailer interface {
 	SendBillNotification(ctx context.Context, toEmail, memberName, memberNo, billID, description string, amount float64, issued, due string) error
 	SendPaymentReceipt(ctx context.Context, toEmail, memberName, memberNo, receiptNo, billDescription string, amount, remaining float64, date, method, billStatus string) error
+	SendApprovalDigest(ctx context.Context, toEmail string, items []DigestItem) error
+}
+
+// DigestItem is one member waiting for the Chairman's approval.
+type DigestItem struct {
+	MemberNo    string
+	Name        string
+	Phone       string
+	DaysWaiting int
 }
 
 type resendMailer struct {
@@ -39,6 +49,11 @@ type noopMailer struct{}
 
 func (n *noopMailer) SendBillNotification(ctx context.Context, toEmail, memberName, memberNo, billID, description string, amount float64, issued, due string) error {
 	log.Printf("[NoopMailer] Bill notification skipped for %s (amount: GHS %.2f)", toEmail, amount)
+	return nil
+}
+
+func (n *noopMailer) SendApprovalDigest(ctx context.Context, toEmail string, items []DigestItem) error {
+	log.Printf("[NoopMailer] Approval digest skipped for %s (%d item(s))", toEmail, len(items))
 	return nil
 }
 
@@ -295,3 +310,28 @@ func (m *resendMailer) SendPaymentReceipt(ctx context.Context, toEmail, memberNa
 	return m.send(toEmail, subject, html)
 }
 
+// SendApprovalDigest emails the Chairman the members waiting for approval, oldest first.
+func (m *resendMailer) SendApprovalDigest(ctx context.Context, toEmail string, items []DigestItem) error {
+	if len(items) == 0 {
+		return nil
+	}
+	var rows strings.Builder
+	for _, it := range items {
+		flag := ""
+		if it.DaysWaiting > 3 {
+			flag = ` <span style="color:#b45309;font-weight:600;">(waiting over 3 days)</span>`
+		}
+		fmt.Fprintf(&rows, `<tr><td style="padding:6px 10px;">%s</td><td style="padding:6px 10px;">%s</td><td style="padding:6px 10px;">%s</td><td style="padding:6px 10px;">%d day(s)%s</td></tr>`,
+			html.EscapeString(it.MemberNo), html.EscapeString(it.Name), html.EscapeString(it.Phone), it.DaysWaiting, flag)
+	}
+	body := fmt.Sprintf(`<div style="font-family:Arial,sans-serif;color:#0f172a;">
+<p>Good morning,</p>
+<p>%d member(s) are waiting for your approval on the GNAG Zone 5 workspace.</p>
+<table style="border-collapse:collapse;font-size:14px;" border="1" cellspacing="0" cellpadding="0">
+<tr style="background:#f1f5f9;"><th style="padding:6px 10px;text-align:left;">Member no.</th><th style="padding:6px 10px;text-align:left;">Name</th><th style="padding:6px 10px;text-align:left;">Phone</th><th style="padding:6px 10px;text-align:left;">Waiting</th></tr>
+%s
+</table>
+<p style="font-size:12px;color:#64748b;">Sign in to the workspace and open Approvals to approve, return or reject each member.</p>
+</div>`, len(items), rows.String())
+	return m.send(toEmail, fmt.Sprintf("%d member(s) awaiting your approval", len(items)), body)
+}

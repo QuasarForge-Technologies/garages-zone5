@@ -1,6 +1,8 @@
 package users
 
 import (
+	"garages-zone5-backend/internal/middleware"
+
 	"github.com/gin-gonic/gin"
 )
 
@@ -10,9 +12,11 @@ func RegisterRoutes(rg *gin.RouterGroup, handler *Handler, authMiddleware gin.Ha
 		usersGroup.Use(authMiddleware)
 	}
 
+	// Reading users is open to any authenticated user; managing accounts is Admin-only.
 	usersGroup.GET("", handler.GetUsers)
 	usersGroup.GET("/:id", handler.GetUserByID)
-	usersGroup.POST("", handler.CreateUser)
-	usersGroup.PUT("/:id", handler.UpdateUser)
-	usersGroup.DELETE("/:id", handler.DeleteUser)
+	adminOnly := middleware.RequireRole("Admin")
+	usersGroup.POST("", adminOnly, handler.CreateUser)
+	usersGroup.PUT("/:id", adminOnly, handler.UpdateUser)
+	usersGroup.DELETE("/:id", adminOnly, handler.DeleteUser)
 }

@@ -80,6 +80,7 @@ func main() {
 	router.Use(middleware.LoggerMiddleware())
 	router.Use(middleware.RecoveryMiddleware())
 	router.Use(middleware.CORSMiddleware(cfg))
+	router.Use(activity.AuditMiddleware(activityRepo))
 
 	// Health check endpoints
 	router.GET("/health", func(c *gin.Context) {
@@ -99,8 +100,11 @@ func main() {
 			})
 		})
 
+		// JWT Auth middleware instance
+		authMiddleware := middleware.AuthMiddleware(cfg)
+
 		// Single unified workspace snapshot endpoint for frontend hydration
-		apiV1.GET("/workspace", func(c *gin.Context) {
+		apiV1.GET("/workspace", authMiddleware, func(c *gin.Context) {
 			ctx := c.Request.Context()
 			membersList, _ := memberService.GetAll(ctx)
 			workshopsList, _ := workshopService.GetAll(ctx)
@@ -124,7 +128,11 @@ func main() {
 		})
 
 		// Endpoint to re-seed database with rich demo data
-		apiV1.POST("/workspace/reset", func(c *gin.Context) {
+		apiV1.POST("/workspace/reset", authMiddleware, middleware.RequireRole("Admin"), func(c *gin.Context) {
+			if cfg.Env == "production" {
+				response.Error(c, http.StatusForbidden, "database reset is disabled in production", nil)
+				return
+			}
 			if err := database.ResetAndSeed(db); err != nil {
 				response.InternalServerError(c, fmt.Sprintf("Failed to reset database: %v", err))
 				return
@@ -132,19 +140,18 @@ func main() {
 			response.Success(c, http.StatusOK, "Database reset and seeded with full GNAG Zone 5 data", nil)
 		})
 
-		// JWT Auth middleware instance
-		authMiddleware := middleware.AuthMiddleware(cfg)
-
 		// Register Module Routes
 		auth.RegisterRoutes(apiV1, authHandler, authMiddleware)
 		users.RegisterRoutes(apiV1, userHandler, authMiddleware)
-		members.RegisterRoutes(apiV1, memberHandler, nil)
-		workshops.RegisterRoutes(apiV1, workshopHandler, nil)
-		applications.RegisterRoutes(apiV1, appHandler, nil)
-		plots.RegisterRoutes(apiV1, plotHandler, nil)
-		finance.RegisterRoutes(apiV1, financeHandler, nil)
-		activity.RegisterRoutes(apiV1, activityHandler, nil)
+		members.RegisterRoutes(apiV1, memberHandler, authMiddleware)
+		workshops.RegisterRoutes(apiV1, workshopHandler, authMiddleware)
+		applications.RegisterRoutes(apiV1, appHandler, authMiddleware)
+		plots.RegisterRoutes(apiV1, plotHandler, authMiddleware)
+		finance.RegisterRoutes(apiV1, financeHandler, authMiddleware)
+		activity.RegisterRoutes(apiV1, activityHandler, authMiddleware)
 	}
+
+	startApprovalDigest(cfg, memberService, emailService)
 
 	// 8. Start HTTP Server with Graceful Shutdown
 	serverAddr := fmt.Sprintf(":%s", cfg.Port)

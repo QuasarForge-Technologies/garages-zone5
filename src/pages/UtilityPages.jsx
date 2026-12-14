@@ -48,9 +48,11 @@ export function SettingsPage() {
             Records are managed by the Go and SQLite/PostgreSQL backend API (port 8080). If you want to repopulate the database with the complete demonstration data set (10 members, 6 workshops, 8 plots, 8 bills, 6 payments, and 4 applications), click below.
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
-            <Button variant="secondary" onClick={resetToSampleData}>
-              <RotateCcw size={14} /> Re-seed Sample Database Records
-            </Button>
+            {!import.meta.env.PROD && (
+              <Button variant="secondary" onClick={resetToSampleData}>
+                <RotateCcw size={14} /> Re-seed Sample Database Records
+              </Button>
+            )}
             <Button variant="danger" onClick={() => setConfirming(true)}>
               Clear Local Cache
             </Button>

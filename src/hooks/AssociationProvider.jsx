@@ -1,7 +1,9 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { createInitialData, initialData } from "../data/initial-data";
 import { createReceiptNumber, makeId } from "../utils/format";
+import { billBalance } from "../utils/finance";
 import { api } from "../services/api";
+import { useAuth } from "./AuthProvider";
 
 // Delete old cache if present
 try {
@@ -28,6 +30,7 @@ function loadCachedData() {
 }
 
 export function AssociationProvider({ children }) {
+  const { isAuthenticated, user } = useAuth();
   const [data, setData] = useState(loadCachedData);
   const [isConnected, setIsConnected] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
@@ -75,10 +78,39 @@ export function AssociationProvider({ children }) {
     }
   }, [notify]);
 
-  // Initial load on mount
+  // Load workspace data whenever the user becomes authenticated
   useEffect(() => {
-    refreshData(true);
-  }, [refreshData]);
+    if (isAuthenticated) {
+      refreshData(true);
+    } else {
+      // Drop the previous user's records so they are not visible to the next sign-in on this browser.
+      setData(createInitialData());
+      setIsLoading(false);
+      setIsConnected(false);
+    }
+  }, [isAuthenticated, refreshData]);
+
+  // Keep the chairman's approval queue current without a manual sync.
+  useEffect(() => {
+    if (!isAuthenticated) return undefined;
+    const timer = window.setInterval(() => refreshData(), 60000);
+    return () => window.clearInterval(timer);
+  }, [isAuthenticated, refreshData]);
+
+  // Members added by the secretariat wait for the chairman's approval.
+  const pendingApprovals = useMemo(() => data.members.filter((member) => member.status === "Awaiting approval"), [data.members]);
+  const pendingPlotRequests = useMemo(() => data.plots.filter((plot) => plot.pendingAction), [data.plots]);
+  const returnedMembers = useMemo(() => data.members.filter((member) => member.status === "Correction requested"), [data.members]);
+  const isChairman = user?.role === "Chairman";
+  const lastPendingCount = useRef(0);
+  useEffect(() => {
+    if (!isChairman) return;
+    if (pendingApprovals.length > lastPendingCount.current) {
+      const n = pendingApprovals.length;
+      notify("Member awaiting your approval", `${n} member${n === 1 ? "" : "s"} waiting for approval. Open Approvals to review.`);
+    }
+    lastPendingCount.current = pendingApprovals.length;
+  }, [isChairman, pendingApprovals.length, notify]);
 
   // Save to local cache on changes
   useEffect(() => {
@@ -226,6 +258,46 @@ export function AssociationProvider({ children }) {
     }
   }, [data.members, notify, refreshData]);
 
+  const approveMember = useCallback(async (id) => {
+    try {
+      await api.approveMember(id);
+      notify("Member approved", "The member is now active.");
+      await refreshData();
+    } catch (err) {
+      notify("Approval failed", err.message);
+    }
+  }, [notify, refreshData]);
+
+  const returnMember = useCallback(async (id, note) => {
+    try {
+      await api.returnMember(id, note);
+      notify("Returned to secretary", "The secretary has been asked to correct the record.");
+      await refreshData();
+    } catch (err) {
+      notify("Return failed", err.message);
+    }
+  }, [notify, refreshData]);
+
+  const resubmitMember = useCallback(async (id) => {
+    try {
+      await api.resubmitMember(id);
+      notify("Resubmitted", "The record is back with the Chairman for approval.");
+      await refreshData();
+    } catch (err) {
+      notify("Resubmission failed", err.message);
+    }
+  }, [notify, refreshData]);
+
+  const rejectMember = useCallback(async (id) => {
+    try {
+      await api.rejectMember(id);
+      notify("Member rejected", "The record is kept as Rejected.");
+      await refreshData();
+    } catch (err) {
+      notify("Rejection failed", err.message);
+    }
+  }, [notify, refreshData]);
+
   // Finance CRUD
   const addBill = useCallback(async (bill) => {
     try {
@@ -292,7 +364,7 @@ export function AssociationProvider({ children }) {
 
   const recordPayment = useCallback(async (billId, amount, method, memberEmail = "", memberPhone = "") => {
     const bill = data.bills.find((item) => item.id === billId);
-    if (!bill || amount <= 0 || amount > bill.amount - bill.paid) {
+    if (!bill || amount <= 0 || amount > billBalance(bill)) {
       notify("Payment not recorded", "Choose an open bill and enter an amount within its outstanding balance.");
       return false;
     }
@@ -366,22 +438,42 @@ export function AssociationProvider({ children }) {
   const markPlotOwned = useCallback(async (id) => {
     try {
       await api.markPlotOwned(id);
-      notify("Plot status updated", `${id} marked as Owned in database.`);
+      notify(isChairman ? "Plot status updated" : "Owned status requested", isChairman ? `${id} marked as Owned in database.` : "The chairman will review this request.");
       refreshData();
     } catch (err) {
       notify("Status update error", err.message);
     }
-  }, [notify, refreshData]);
+  }, [isChairman, notify, refreshData]);
 
   const allocatePlot = useCallback(async (plotId, memberId) => {
     try {
       await api.allocatePlot(plotId, memberId);
-      notify("Plot allocated", "Saved in database.");
+      notify(isChairman ? "Plot allocated" : "Allocation requested", isChairman ? "Saved in database." : "The chairman will review this request.");
       await refreshData();
       return true;
     } catch (err) {
       notify("Allocation error", err.message);
       return false;
+    }
+  }, [isChairman, notify, refreshData]);
+
+  const approvePlot = useCallback(async (id) => {
+    try {
+      await api.approvePlot(id);
+      notify("Plot request approved", "The plot has been updated.");
+      await refreshData();
+    } catch (err) {
+      notify("Approval failed", err.message);
+    }
+  }, [notify, refreshData]);
+
+  const rejectPlot = useCallback(async (id) => {
+    try {
+      await api.rejectPlot(id);
+      notify("Plot request rejected", "The plot is unchanged.");
+      await refreshData();
+    } catch (err) {
+      notify("Rejection failed", err.message);
     }
   }, [notify, refreshData]);
 
@@ -404,6 +496,15 @@ export function AssociationProvider({ children }) {
       addMember,
       updateMember,
       removeMember,
+      approveMember,
+      rejectMember,
+      returnMember,
+      resubmitMember,
+      pendingApprovals,
+      returnedMembers,
+      pendingPlotRequests,
+      approvePlot,
+      rejectPlot,
       addApplication,
       reviewApplication,
       addWorkshop,
@@ -432,6 +533,15 @@ export function AssociationProvider({ children }) {
       addMember,
       updateMember,
       removeMember,
+      approveMember,
+      rejectMember,
+      returnMember,
+      resubmitMember,
+      pendingApprovals,
+      returnedMembers,
+      pendingPlotRequests,
+      approvePlot,
+      rejectPlot,
       addApplication,
       reviewApplication,
       addWorkshop,

@@ -1,10 +1,11 @@
 import { useMemo, useState } from "react";
 import { AlertCircle, Download, Phone, Plus, ShieldAlert, ShieldCheck, Trash2, UserPlus, UserRoundPen, Users } from "lucide-react";
 import { useAssociation } from "../hooks/AssociationProvider";
-import { Badge, Button, ConfirmDialog, DataTable, Dialog, FormField, inputClass, MetricCard, Panel } from "../components/ui";
+import { Badge, Button, ConfirmDialog, DataTable, Dialog, FormField, inputClass, MetricCard, Panel, PhotoUploader } from "../components/ui";
 import { PageHeading } from "./DashboardPage";
 import { getInitials } from "../utils/format";
 import { downloadCsv } from "./MembersPage";
+import { scrollToId } from "../utils/navigation";
 
 const commonRelationships = [
   "Spouse",
@@ -27,6 +28,13 @@ export default function NextOfKinPage() {
   const [selectedMemberId, setSelectedMemberId] = useState("");
   const [editing, setEditing] = useState(null);
   const [removing, setRemoving] = useState(null);
+  const [addingKinPhoto, setAddingKinPhoto] = useState("");
+  const [editingKinPhoto, setEditingKinPhoto] = useState("");
+  const [contactFilter, setContactFilter] = useState("All");
+  const showContacts = (status) => {
+    setContactFilter(status);
+    scrollToId("kin-register");
+  };
 
   // Split members by presence of complete emergency contact
   const membersWithoutKin = useMemo(
@@ -62,6 +70,7 @@ export default function NextOfKinPage() {
     } else {
       setSelectedMemberId("");
     }
+    setAddingKinPhoto("");
     setIsAdding(true);
   };
 
@@ -78,11 +87,13 @@ export default function NextOfKinPage() {
       name: String(form.get("name")).trim(),
       relationship: String(form.get("relationship")).trim(),
       phone: String(form.get("phone")).trim(),
+      photo: addingKinPhoto || "",
     };
 
     const targetMember = members.find((m) => m.id === memberId);
     await updateMember(memberId, { nextOfKin });
     notify("Next of kin saved", `Emergency contact for ${targetMember?.name || "member"} was successfully registered.`);
+    setAddingKinPhoto("");
     setIsAdding(false);
   };
 
@@ -94,10 +105,12 @@ export default function NextOfKinPage() {
       name: String(form.get("name")).trim(),
       relationship: String(form.get("relationship")).trim(),
       phone: String(form.get("phone")).trim(),
+      photo: editingKinPhoto || editing.nextOfKin?.photo || "",
     };
 
     await updateMember(editing.id, { nextOfKin });
     notify("Emergency contact updated", `Changes for ${editing.name} were saved.`);
+    setEditingKinPhoto("");
     setEditing(null);
   };
 
@@ -232,7 +245,7 @@ export default function NextOfKinPage() {
               <Button
                 variant="secondary"
                 className="min-h-8 px-2.5 text-xs"
-                onClick={() => setEditing(member)}
+                onClick={() => { setEditingKinPhoto(member.nextOfKin?.photo || ""); setEditing(member); }}
                 title="Edit emergency contact"
               >
                 <UserRoundPen size={13} />
@@ -289,6 +302,7 @@ export default function NextOfKinPage() {
           label="Total member records"
           value={String(members.length)}
           detail="Registered in workspace"
+          onClick={() => showContacts("All")}
         />
         <MetricCard
           icon={ShieldCheck}
@@ -296,6 +310,7 @@ export default function NextOfKinPage() {
           value={String(membersWithKin.length)}
           detail={`${members.length ? Math.round((membersWithKin.length / members.length) * 100) : 0}% records covered`}
           tone="green"
+          onClick={() => showContacts("On file")}
         />
         <MetricCard
           icon={ShieldAlert}
@@ -303,9 +318,11 @@ export default function NextOfKinPage() {
           value={String(membersWithoutKin.length)}
           detail="Members needing emergency contact"
           tone="amber"
+          onClick={() => showContacts("Missing")}
         />
       </div>
 
+      <div id="kin-register">
       <Panel
         title="Member next-of-kin register"
         description={`${members.length} member record${members.length === 1 ? "" : "s"} · emergency contact details`}
@@ -318,8 +335,11 @@ export default function NextOfKinPage() {
           statusOptions={["On file", "Missing"]}
           emptyText="No member contact records match this filter."
           pageSize={8}
+          key={contactFilter}
+          initialStatus={contactFilter}
         />
       </Panel>
+      </div>
 
       {/* Modal: Add New Next of Kin */}
       {isAdding && (
@@ -399,6 +419,8 @@ export default function NextOfKinPage() {
               </FormField>
             </div>
 
+            <PhotoUploader label="Emergency contact photo" hint="(Passport photo)" photo={addingKinPhoto} onPhotoChange={setAddingKinPhoto} onPhotoRemove={() => setAddingKinPhoto("")} />
+
             <div className="flex justify-end gap-2 border-t border-slate-100 pt-4">
               <Button type="button" variant="secondary" onClick={() => setIsAdding(false)}>
                 Cancel
@@ -460,6 +482,8 @@ export default function NextOfKinPage() {
                 />
               </FormField>
             </div>
+
+            <PhotoUploader label="Emergency contact photo" hint="(Passport photo)" photo={editingKinPhoto} onPhotoChange={setEditingKinPhoto} onPhotoRemove={() => setEditingKinPhoto("")} />
 
             <div className="flex justify-end gap-2 border-t border-slate-100 pt-4">
               <Button type="button" variant="secondary" onClick={() => setEditing(null)}>

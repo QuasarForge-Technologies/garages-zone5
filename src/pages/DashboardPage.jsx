@@ -1,5 +1,7 @@
-import { Activity, ArrowDownRight, BriefcaseBusiness, CircleDollarSign, ClipboardCheck, Landmark, Users } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { Activity, ArrowDownRight, BriefcaseBusiness, CircleDollarSign, ClipboardCheck, Users } from "lucide-react";
 import { useAssociation, getWorkshopName } from "../hooks/AssociationProvider";
+import { billTotals, paymentsTotal } from "../utils/finance";
 import { currency, dateLabel } from "../utils/format";
 import { Badge, MetricCard, Panel } from "../components/ui";
 
@@ -8,19 +10,20 @@ export function PageHeading({ eyebrow, title, description, action }) {
 }
 
 export default function DashboardPage() {
-  const { members, applications, plots, bills, payments, workshops, activity } = useAssociation();
-  const duesCollected = payments.reduce((sum, payment) => sum + payment.amount, 0);
-  const outstanding = bills.reduce((sum, bill) => sum + Math.max(0, bill.amount - bill.paid), 0);
+  const navigate = useNavigate();
+  const { members, applications, bills, payments, workshops, activity } = useAssociation();
+  const duesCollected = paymentsTotal(payments);
+  const { outstanding, openCount } = billTotals(bills);
   const maxWorkshopCount = Math.max(1, ...workshops.map((workshop) => members.filter((item) => item.workshopId === workshop.id).length));
 
   return <>
     <PageHeading title="Association overview" description="A current summary of records maintained in this browser workspace." />
     <div className="mb-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-      <MetricCard icon={Users} label="Total members" value={String(members.length)} detail="Member records" />
-      <MetricCard icon={ClipboardCheck} label="Pending applications" value={String(applications.filter((item) => item.status === "Pending review").length)} detail={`${applications.length} total submissions`} tone="amber" />
-      <MetricCard icon={CircleDollarSign} label="Revenue recorded" value={currency(duesCollected)} detail="Local payment entries only" tone="green" />
-      <MetricCard icon={ArrowDownRight} label="Outstanding bills" value={currency(outstanding)} detail={`${bills.filter((item) => item.amount > item.paid).length} bills with a balance`} tone="red" />
-      <MetricCard icon={Landmark} label="Allocated plots" value={String(plots.filter((plot) => plot.status === "Allocated").length)} detail={`${plots.length} total in inventory`} tone="blue" />
+      <MetricCard icon={Users} label="Total members" value={String(members.length)} detail="Member records" onClick={() => navigate("/members")} />
+      <MetricCard icon={ClipboardCheck} label="Pending applications" value={String(applications.filter((item) => item.status === "Pending review").length)} detail={`${applications.length} total submissions`} tone="amber" onClick={() => navigate("/applications")} />
+      <MetricCard icon={CircleDollarSign} label="Revenue recorded" value={currency(duesCollected)} detail="Payments recorded" tone="green" onClick={() => navigate("/finance")} />
+      <MetricCard icon={ArrowDownRight} label="Outstanding bills" value={currency(outstanding)} detail={`${openCount} bills with a balance`} tone="red" onClick={() => navigate("/finance")} />
+      <MetricCard icon={BriefcaseBusiness} label="Registered workshops" value={String(workshops.length)} detail="Active companies" tone="blue" onClick={() => navigate("/workshops")} />
     </div>
     <div className="mb-5 grid gap-4 xl:grid-cols-[1.2fr_.8fr]">
       <Panel title="Members by workshop" description="Counts calculated from current member records.">

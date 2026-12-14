@@ -8,6 +8,10 @@ type PlotDTO struct {
 	Status      string `json:"status"`
 	MemberID    string `json:"memberId"`
 	AllocatedOn string `json:"allocatedOn"`
+	// PendingAction is "allocate" or "mark-owned" while a request waits for the chairman.
+	PendingAction   string `json:"pendingAction"`
+	PendingMemberID string `json:"pendingMemberId"`
+	RequestedBy     string `json:"requestedBy"`
 }
 
 type CreatePlotDTO struct {
@@ -30,13 +34,16 @@ type AllocatePlotDTO struct {
 
 func ToPlotDTO(p *Plot) PlotDTO {
 	return PlotDTO{
-		ID:          p.ID,
-		Location:    p.Location,
-		Zone:        p.Zone,
-		Dimensions:  p.Dimensions,
-		Status:      p.Status,
-		MemberID:    p.MemberID,
-		AllocatedOn: p.AllocatedOn,
+		ID:              p.ID,
+		Location:        p.Location,
+		Zone:            p.Zone,
+		Dimensions:      p.Dimensions,
+		Status:          p.Status,
+		MemberID:        p.MemberID,
+		AllocatedOn:     p.AllocatedOn,
+		PendingAction:   p.PendingAction,
+		PendingMemberID: p.PendingMemberID,
+		RequestedBy:     p.RequestedBy,
 	}
 }
 

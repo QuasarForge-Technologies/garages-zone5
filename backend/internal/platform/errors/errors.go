@@ -7,13 +7,13 @@ import (
 )
 
 var (
-	ErrNotFound          = errors.New("record not found")
-	ErrAlreadyExists     = errors.New("record already exists")
-	ErrUnauthorized      = errors.New("unauthorized access")
-	ErrForbidden         = errors.New("permission denied")
-	ErrInvalidInput      = errors.New("invalid request parameters")
-	ErrInternalServer    = errors.New("an unexpected error occurred")
-	ErrInvalidCredentials= errors.New("invalid email or password")
+	ErrNotFound           = errors.New("record not found")
+	ErrAlreadyExists      = errors.New("record already exists")
+	ErrUnauthorized       = errors.New("unauthorized access")
+	ErrForbidden          = errors.New("permission denied")
+	ErrInvalidInput       = errors.New("invalid request parameters")
+	ErrInternalServer     = errors.New("an unexpected error occurred")
+	ErrInvalidCredentials = errors.New("invalid email or password")
 )
 
 type AppError struct {

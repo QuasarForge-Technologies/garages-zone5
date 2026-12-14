@@ -3,21 +3,34 @@ package applications
 import "garages-zone5-backend/internal/modules/members"
 
 type ApplicationResponseDTO struct {
-	ID             string               `json:"id"`
-	Applicant      string               `json:"applicant"`
-	Phone          string               `json:"phone"`
-	Email          string               `json:"email"`
-	WorkshopID     string               `json:"workshopId"`
-	Chapter        string               `json:"chapter"`
-	Specialization string               `json:"specialization"`
-	Status         string               `json:"status"`
-	Submitted      string               `json:"submitted"`
-	DecisionDate   string               `json:"decisionDate,omitempty"`
-	DecisionReason string               `json:"decisionReason,omitempty"`
-	MemberID       string               `json:"memberId,omitempty"`
-	Photo          string               `json:"photo,omitempty"`
-	NextOfKinPhoto string               `json:"nextOfKinPhoto,omitempty"`
-	NextOfKin      members.NextOfKinDTO `json:"nextOfKin"`
+	ID                   string               `json:"id"`
+	Applicant            string               `json:"applicant"`
+	Phone                string               `json:"phone"`
+	Email                string               `json:"email"`
+	WorkshopID           string               `json:"workshopId"`
+	Chapter              string               `json:"chapter"`
+	Specialization       string               `json:"specialization"`
+	Status               string               `json:"status"`
+	Submitted            string               `json:"submitted"`
+	DecisionDate         string               `json:"decisionDate,omitempty"`
+	DecisionReason       string               `json:"decisionReason,omitempty"`
+	MemberID             string               `json:"memberId,omitempty"`
+	Photo                string               `json:"photo,omitempty"`
+	NextOfKinGhanaCardNo string               `json:"nextOfKinGhanaCardNo,omitempty"`
+	NextOfKinPhoto       string               `json:"nextOfKinPhoto,omitempty"`
+	NextOfKin            members.NextOfKinDTO `json:"nextOfKin"`
+
+	// Additional Contacts / References
+	Ref1Name         string `json:"ref1Name,omitempty"`
+	Ref1Relationship string `json:"ref1Relationship,omitempty"`
+	Ref1Phone        string `json:"ref1Phone,omitempty"`
+	Ref1GhanaCardNo  string `json:"ref1GhanaCardNo,omitempty"`
+	Ref1Photo        string `json:"ref1Photo,omitempty"`
+	Ref2Name         string `json:"ref2Name,omitempty"`
+	Ref2Relationship string `json:"ref2Relationship,omitempty"`
+	Ref2Phone        string `json:"ref2Phone,omitempty"`
+	Ref2GhanaCardNo  string `json:"ref2GhanaCardNo,omitempty"`
+	Ref2Photo        string `json:"ref2Photo,omitempty"`
 
 	// Personal Info
 	Nationality        string `json:"nationality"`
@@ -55,6 +68,7 @@ type ApplicationResponseDTO struct {
 	ExecutiveRegionalPosition string `json:"executiveRegionalPosition"`
 	ExecutiveZonalPosition    string `json:"executiveZonalPosition"`
 	MembershipCategory        string `json:"membershipCategory"`
+	EducationLevel            string `json:"educationLevel,omitempty"`
 	TradeType                 string `json:"tradeType"`
 	ShopName                  string `json:"shopName"`
 	ShopLocation              string `json:"shopLocation"`
@@ -70,15 +84,28 @@ type ApplicationResponseDTO struct {
 }
 
 type CreateApplicationDTO struct {
-	Applicant      string                `json:"applicant" binding:"required"`
-	Phone          string                `json:"phone" binding:"required"`
-	Email          string                `json:"email"`
-	WorkshopID     string                `json:"workshopId"`
-	Chapter        string                `json:"chapter"`
-	Specialization string                `json:"specialization"`
-	Photo          string                `json:"photo"`
-	NextOfKinPhoto string                `json:"nextOfKinPhoto"`
-	NextOfKin      *members.NextOfKinDTO `json:"nextOfKin"`
+	Applicant            string                `json:"applicant" binding:"required"`
+	Phone                string                `json:"phone" binding:"required"`
+	Email                string                `json:"email"`
+	WorkshopID           string                `json:"workshopId"`
+	Chapter              string                `json:"chapter"`
+	Specialization       string                `json:"specialization"`
+	Photo                string                `json:"photo"`
+	NextOfKinGhanaCardNo string                `json:"nextOfKinGhanaCardNo"`
+	NextOfKinPhoto       string                `json:"nextOfKinPhoto"`
+	NextOfKin            *members.NextOfKinDTO `json:"nextOfKin"`
+
+	// Additional Contacts / References
+	Ref1Name         string `json:"ref1Name"`
+	Ref1Relationship string `json:"ref1Relationship"`
+	Ref1Phone        string `json:"ref1Phone"`
+	Ref1GhanaCardNo  string `json:"ref1GhanaCardNo"`
+	Ref1Photo        string `json:"ref1Photo"`
+	Ref2Name         string `json:"ref2Name"`
+	Ref2Relationship string `json:"ref2Relationship"`
+	Ref2Phone        string `json:"ref2Phone"`
+	Ref2GhanaCardNo  string `json:"ref2GhanaCardNo"`
+	Ref2Photo        string `json:"ref2Photo"`
 
 	// Personal Info
 	Nationality        string `json:"nationality"`
@@ -116,6 +143,7 @@ type CreateApplicationDTO struct {
 	ExecutiveRegionalPosition string `json:"executiveRegionalPosition"`
 	ExecutiveZonalPosition    string `json:"executiveZonalPosition"`
 	MembershipCategory        string `json:"membershipCategory"`
+	EducationLevel            string `json:"educationLevel,omitempty"`
 	TradeType                 string `json:"tradeType"`
 	ShopName                  string `json:"shopName"`
 	ShopLocation              string `json:"shopLocation"`
@@ -151,7 +179,18 @@ func ToApplicationDTO(a *Application) ApplicationResponseDTO {
 		DecisionReason:            a.DecisionReason,
 		MemberID:                  a.MemberID,
 		Photo:                     a.Photo,
+		NextOfKinGhanaCardNo:      a.NextOfKinGhanaCardNo,
 		NextOfKinPhoto:            a.NextOfKinPhoto,
+		Ref1Name:                  a.Ref1Name,
+		Ref1Relationship:          a.Ref1Relationship,
+		Ref1Phone:                 a.Ref1Phone,
+		Ref1GhanaCardNo:           a.Ref1GhanaCardNo,
+		Ref1Photo:                 a.Ref1Photo,
+		Ref2Name:                  a.Ref2Name,
+		Ref2Relationship:          a.Ref2Relationship,
+		Ref2Phone:                 a.Ref2Phone,
+		Ref2GhanaCardNo:           a.Ref2GhanaCardNo,
+		Ref2Photo:                 a.Ref2Photo,
 		Nationality:               a.Nationality,
 		Region:                    a.Region,
 		Zone:                      a.Zone,
@@ -181,6 +220,7 @@ func ToApplicationDTO(a *Application) ApplicationResponseDTO {
 		ExecutiveRegionalPosition: a.ExecutiveRegionalPosition,
 		ExecutiveZonalPosition:    a.ExecutiveZonalPosition,
 		MembershipCategory:        a.MembershipCategory,
+		EducationLevel:            a.EducationLevel,
 		TradeType:                 a.TradeType,
 		ShopName:                  a.ShopName,
 		ShopLocation:              a.ShopLocation,

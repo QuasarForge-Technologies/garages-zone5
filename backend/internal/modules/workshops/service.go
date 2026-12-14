@@ -60,7 +60,10 @@ func (s *service) Create(ctx context.Context, input CreateWorkshopDTO) (*Worksho
 		ID:             id,
 		Name:           input.Name,
 		Location:       input.Location,
+		Services:       input.Services,
 		Specialization: input.Specialization,
+		LandSize:       input.LandSize,
+		YearAllocated:  input.YearAllocated,
 		Capacity:       capacity,
 		ContactPerson:  input.ContactPerson,
 		ContactPhone:   input.ContactPhone,
@@ -90,8 +93,17 @@ func (s *service) Update(ctx context.Context, id string, input UpdateWorkshopDTO
 	if input.Location != "" {
 		w.Location = input.Location
 	}
+	if input.Services != "" {
+		w.Services = input.Services
+	}
 	if input.Specialization != "" {
 		w.Specialization = input.Specialization
+	}
+	if input.LandSize != "" {
+		w.LandSize = input.LandSize
+	}
+	if input.YearAllocated != "" {
+		w.YearAllocated = input.YearAllocated
 	}
 	if input.Capacity > 0 {
 		w.Capacity = input.Capacity

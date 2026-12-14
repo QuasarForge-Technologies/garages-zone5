@@ -25,6 +25,7 @@ type Config struct {
 	ResendAPIKey       string
 	EmailFrom          string
 	ResendOverrideTo   string
+	ChairmanEmail      string
 }
 
 func LoadConfig() *Config {
@@ -44,9 +45,19 @@ func LoadConfig() *Config {
 		origins[i] = strings.TrimSpace(origins[i])
 	}
 
+	env := getEnv("APP_ENV", "development")
+	jwtSecret := getEnv("JWT_SECRET", "")
+	if jwtSecret == "" {
+		if env == "production" {
+			log.Fatal("Fatal: JWT_SECRET must be set when APP_ENV=production")
+		}
+		// Development-only fallback so local runs work without a .env file.
+		jwtSecret = "dev-only-insecure-jwt-secret"
+	}
+
 	return &Config{
 		Port:               getEnv("PORT", "8080"),
-		Env:                getEnv("APP_ENV", "development"),
+		Env:                env,
 		DBDriver:           getEnv("DB_DRIVER", "sqlite"),
 		DBName:             getEnv("DB_NAME", "garages.db"),
 		DBHost:             getEnv("DB_HOST", "localhost"),
@@ -54,12 +65,13 @@ func LoadConfig() *Config {
 		DBUser:             getEnv("DB_USER", "postgres"),
 		DBPassword:         getEnv("DB_PASSWORD", "postgres"),
 		DBSSLMode:          getEnv("DB_SSLMODE", "disable"),
-		JWTSecret:          getEnv("JWT_SECRET", "zone5-gnag-secret-key-2026-garages-auth"),
+		JWTSecret:          jwtSecret,
 		JWTExpirationHours: expHours,
 		AllowedOrigins:     origins,
-		ResendAPIKey:       getEnv("RESEND_API_KEY", "re_UHQCgKVH_14cvM1t8HJY1SB391CE1BTbQ"),
+		ResendAPIKey:       getEnv("RESEND_API_KEY", ""),
 		EmailFrom:          getEnv("EMAIL_FROM", "onboarding@resend.dev"),
 		ResendOverrideTo:   getEnv("RESEND_OVERRIDE_TO", "daudalaramadan@gmail.com"),
+		ChairmanEmail:      getEnv("CHAIRMAN_EMAIL", ""),
 	}
 }
 

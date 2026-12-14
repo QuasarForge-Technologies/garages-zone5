@@ -6,7 +6,7 @@ type CreateUserDTO struct {
 	Name     string `json:"name" binding:"required,min=2,max=100"`
 	Email    string `json:"email" binding:"required,email"`
 	Password string `json:"password" binding:"required,min=6"`
-	Role     string `json:"role" binding:"omitempty,oneof=Admin Executive Staff Member"`
+	Role     string `json:"role" binding:"omitempty,oneof=Admin Chairman Secretary Executive Staff Member"`
 	Status   string `json:"status" binding:"omitempty,oneof=Active Inactive"`
 }
 
@@ -14,7 +14,7 @@ type UpdateUserDTO struct {
 	Name     string `json:"name" binding:"omitempty,min=2,max=100"`
 	Email    string `json:"email" binding:"omitempty,email"`
 	Password string `json:"password" binding:"omitempty,min=6"`
-	Role     string `json:"role" binding:"omitempty,oneof=Admin Executive Staff Member"`
+	Role     string `json:"role" binding:"omitempty,oneof=Admin Chairman Secretary Executive Staff Member"`
 	Status   string `json:"status" binding:"omitempty,oneof=Active Inactive"`
 }
 

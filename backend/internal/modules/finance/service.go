@@ -2,11 +2,11 @@ package finance
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log"
-	"math/rand"
+	"math"
 	"strings"
-	"time"
 
 	"garages-zone5-backend/internal/modules/members"
 	appErrors "garages-zone5-backend/internal/platform/errors"
@@ -60,23 +60,19 @@ func (s *service) GetBillByID(ctx context.Context, id string) (*BillDTO, error) 
 }
 
 func (s *service) CreateBill(ctx context.Context, input CreateBillDTO) (*BillDTO, error) {
-	id := fmt.Sprintf("BL-%d%03d", time.Now().Unix()%100000, rand.Intn(1000))
-	issued := time.Now().Format("2006-01-02")
-	status := "Pending"
-	if input.Due < issued {
-		status = "Overdue"
-	}
+	issued := today()
+	amount := roundMoney(input.Amount)
 
 	b := &Bill{
-		ID:          id,
+		ID:          newID("BL"),
 		MemberID:    input.MemberID,
 		MemberName:  input.MemberName,
 		Description: input.Description,
-		Amount:      input.Amount,
+		Amount:      amount,
 		Paid:        0,
 		Issued:      issued,
 		Due:         input.Due,
-		Status:      status,
+		Status:      billStatus(amount, 0, input.Due, issued),
 	}
 
 	if err := s.repo.CreateBill(ctx, b); err != nil {
@@ -108,7 +104,7 @@ func (s *service) CreateBill(ctx context.Context, input CreateBillDTO) (*BillDTO
 				if customPhone != "" {
 					up.Phone = customPhone
 				}
-				if _, err := s.memberService.Update(bgCtx, memberID, up); err != nil {
+				if _, err := s.memberService.Update(bgCtx, memberID, up, ""); err != nil {
 					log.Printf("[Email] Warning: could not update member contact info: %v", err)
 				}
 			}
@@ -133,15 +129,11 @@ func (s *service) CreateBill(ctx context.Context, input CreateBillDTO) (*BillDTO
 }
 
 func (s *service) CreateBatchBills(ctx context.Context, input CreateBatchBillsDTO) ([]BillDTO, error) {
-	issued := time.Now().Format("2006-01-02")
-	status := "Pending"
-	if input.Due < issued {
-		status = "Overdue"
-	}
+	issued := today()
 
 	var createdBills []BillDTO
 	for _, item := range input.Bills {
-		id := fmt.Sprintf("BL-%d%03d", time.Now().Unix()%100000, rand.Intn(1000))
+		amount := roundMoney(item.Amount)
 		desc := strings.TrimSpace(item.Description)
 		if desc == "" {
 			desc = strings.TrimSpace(input.Description)
@@ -151,15 +143,15 @@ func (s *service) CreateBatchBills(ctx context.Context, input CreateBatchBillsDT
 		}
 
 		b := &Bill{
-			ID:          id,
+			ID:          newID("BL"),
 			MemberID:    item.MemberID,
 			MemberName:  item.MemberName,
 			Description: desc,
-			Amount:      item.Amount,
+			Amount:      amount,
 			Paid:        0,
 			Issued:      issued,
 			Due:         input.Due,
-			Status:      status,
+			Status:      billStatus(amount, 0, input.Due, issued),
 		}
 
 		if err := s.repo.CreateBill(ctx, b); err != nil {
@@ -189,7 +181,7 @@ func (s *service) CreateBatchBills(ctx context.Context, input CreateBatchBillsDT
 					if customPhone != "" {
 						up.Phone = customPhone
 					}
-					_, _ = s.memberService.Update(bgCtx, memberID, up)
+					_, _ = s.memberService.Update(bgCtx, memberID, up, "")
 				}
 
 				targetEmail := customEmail
@@ -229,48 +221,25 @@ func (s *service) GetAllPayments(ctx context.Context) ([]PaymentDTO, error) {
 }
 
 func (s *service) RecordPayment(ctx context.Context, input RecordPaymentDTO) (*PaymentDTO, error) {
-	bill, err := s.repo.FindBillByID(ctx, input.BillID)
+	amount := roundMoney(input.Amount)
+	if amount <= 0 {
+		return nil, appErrors.NewBadRequestError("payment amount must be greater than 0")
+	}
+
+	var (
+		bill    *Bill
+		payment *Payment
+		err     error
+	)
+	// Retry on concurrency conflicts (e.g. two payments racing on one bill). Business
+	// errors such as overpayment are returned immediately.
+	for attempt := 0; attempt < 3; attempt++ {
+		bill, payment, err = s.repo.RecordPaymentTx(ctx, input.BillID, amount, input.Method, today())
+		if err == nil || isAppError(err) {
+			break
+		}
+	}
 	if err != nil {
-		return nil, err
-	}
-	if bill == nil {
-		return nil, appErrors.NewNotFoundError("bill not found")
-	}
-
-	remaining := bill.Amount - bill.Paid
-	if input.Amount <= 0 || input.Amount > remaining {
-		return nil, appErrors.NewBadRequestError(fmt.Sprintf("payment amount must be between 0.01 and remaining balance (%.2f)", remaining))
-	}
-
-	count, _ := s.repo.CountPayments(ctx)
-	receiptNo := fmt.Sprintf("REC-%04d", count+1)
-	paymentID := fmt.Sprintf("PAY-%d%03d", time.Now().Unix()%100000, rand.Intn(1000))
-	today := time.Now().Format("2006-01-02")
-
-	payment := &Payment{
-		ID:           paymentID,
-		ReceiptNo:    receiptNo,
-		BillID:       bill.ID,
-		MemberID:     bill.MemberID,
-		Amount:       input.Amount,
-		Date:         today,
-		Method:       input.Method,
-		Verification: "Verified Record",
-	}
-
-	if err := s.repo.CreatePayment(ctx, payment); err != nil {
-		return nil, err
-	}
-
-	// Update bill paid amount and status
-	bill.Paid += input.Amount
-	if bill.Paid >= bill.Amount {
-		bill.Status = "Paid"
-	} else {
-		bill.Status = "Partially paid"
-	}
-
-	if err := s.repo.UpdateBill(ctx, bill); err != nil {
 		return nil, err
 	}
 
@@ -280,7 +249,7 @@ func (s *service) RecordPayment(ctx context.Context, input RecordPaymentDTO) (*P
 		receiptNo := payment.ReceiptNo
 		billDesc := bill.Description
 		payAmount := payment.Amount
-		remBalance := bill.Amount - bill.Paid
+		remBalance := roundMoney(bill.Amount - bill.Paid)
 		payDate := payment.Date
 		payMethod := payment.Method
 		billStat := bill.Status
@@ -301,7 +270,7 @@ func (s *service) RecordPayment(ctx context.Context, input RecordPaymentDTO) (*P
 				if customPhone != "" {
 					up.Phone = customPhone
 				}
-				if _, err := s.memberService.Update(bgCtx, memberID, up); err != nil {
+				if _, err := s.memberService.Update(bgCtx, memberID, up, ""); err != nil {
 					log.Printf("[Email] Warning: could not update member contact info: %v", err)
 				}
 			}
@@ -331,11 +300,14 @@ func (s *service) GetFinanceSummary(ctx context.Context) (*FinanceSummaryDTO, er
 		return nil, err
 	}
 
+	on := today()
 	var summary FinanceSummaryDTO
 	for _, b := range bills {
-		summary.TotalBilled += b.Amount
-		summary.TotalCollected += b.Paid
-		switch b.Status {
+		amount, paid := roundMoney(b.Amount), roundMoney(b.Paid)
+		summary.TotalBilled += amount
+		summary.TotalCollected += paid
+		summary.TotalOutstanding += roundMoney(math.Max(0, amount-paid))
+		switch billStatus(b.Amount, b.Paid, b.Due, on) {
 		case "Paid":
 			summary.PaidCount++
 		case "Overdue":
@@ -344,7 +316,14 @@ func (s *service) GetFinanceSummary(ctx context.Context) (*FinanceSummaryDTO, er
 			summary.PendingCount++
 		}
 	}
-	summary.TotalOutstanding = summary.TotalBilled - summary.TotalCollected
+	summary.TotalBilled = roundMoney(summary.TotalBilled)
+	summary.TotalCollected = roundMoney(summary.TotalCollected)
+	summary.TotalOutstanding = roundMoney(summary.TotalOutstanding)
 
 	return &summary, nil
+}
+
+func isAppError(err error) bool {
+	var appErr *appErrors.AppError
+	return errors.As(err, &appErr)
 }

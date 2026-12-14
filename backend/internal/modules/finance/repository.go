@@ -3,6 +3,9 @@ package finance
 import (
 	"context"
 	"errors"
+	"fmt"
+
+	appErrors "garages-zone5-backend/internal/platform/errors"
 
 	"gorm.io/gorm"
 )
@@ -19,6 +22,9 @@ type Repository interface {
 	FindPaymentByID(ctx context.Context, id string) (*Payment, error)
 	CreatePayment(ctx context.Context, p *Payment) error
 	CountPayments(ctx context.Context) (int64, error)
+
+	// RecordPaymentTx records a payment and applies it to the bill in one transaction.
+	RecordPaymentTx(ctx context.Context, billID string, amount float64, method, date string) (*Bill, *Payment, error)
 }
 
 type repository struct {
@@ -91,4 +97,68 @@ func (r *repository) CountPayments(ctx context.Context) (int64, error) {
 	var count int64
 	err := r.db.WithContext(ctx).Model(&Payment{}).Count(&count).Error
 	return count, err
+}
+
+// RecordPaymentTx checks the remaining balance, stores the payment and updates the bill
+// atomically. The bill update only applies if its version is unchanged, so two payments
+// racing on the same bill cannot both succeed against the same remaining balance.
+func (r *repository) RecordPaymentTx(ctx context.Context, billID string, amount float64, method, date string) (*Bill, *Payment, error) {
+	var outBill Bill
+	var outPayment Payment
+
+	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		var bill Bill
+		if err := tx.First(&bill, "id = ?", billID).Error; err != nil {
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				return appErrors.NewNotFoundError("bill not found")
+			}
+			return err
+		}
+
+		remaining := roundMoney(bill.Amount - bill.Paid)
+		if amount > remaining {
+			return appErrors.NewBadRequestError(fmt.Sprintf("payment amount must be between 0.01 and the remaining balance (%.2f)", remaining))
+		}
+
+		newPaid := roundMoney(bill.Paid + amount)
+		newStatus := billStatus(bill.Amount, newPaid, bill.Due, date)
+
+		res := tx.Model(&Bill{}).
+			Where("id = ? AND version = ?", bill.ID, bill.Version).
+			Updates(map[string]interface{}{"paid": newPaid, "status": newStatus, "version": bill.Version + 1})
+		if res.Error != nil {
+			return res.Error
+		}
+		if res.RowsAffected != 1 {
+			return ErrConcurrentUpdate
+		}
+
+		var count int64
+		if err := tx.Model(&Payment{}).Count(&count).Error; err != nil {
+			return err
+		}
+		payment := Payment{
+			ID:           newID("PAY"),
+			ReceiptNo:    fmt.Sprintf("REC-%04d", count+1),
+			BillID:       bill.ID,
+			MemberID:     bill.MemberID,
+			Amount:       amount,
+			Date:         date,
+			Method:       method,
+			Verification: "Verified Record",
+		}
+		if err := tx.Create(&payment).Error; err != nil {
+			return err
+		}
+
+		bill.Paid = newPaid
+		bill.Status = newStatus
+		bill.Version++
+		outBill, outPayment = bill, payment
+		return nil
+	})
+	if err != nil {
+		return nil, nil, err
+	}
+	return &outBill, &outPayment, nil
 }

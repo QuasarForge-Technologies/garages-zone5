@@ -5,6 +5,7 @@ type ActivityDTO struct {
 	Label       string `json:"label"`
 	Description string `json:"description"`
 	Date        string `json:"date"`
+	Actor       string `json:"actor"`
 }
 
 type CreateActivityDTO struct {
@@ -19,6 +20,7 @@ func ToActivityDTO(a *Activity) ActivityDTO {
 		Label:       a.Label,
 		Description: a.Description,
 		Date:        a.Date,
+		Actor:       a.Actor,
 	}
 }
 

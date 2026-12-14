@@ -105,12 +105,24 @@ func (s *service) Create(ctx context.Context, input CreateApplicationDTO) (*Appl
 		NextOfKinName:             nokName,
 		NextOfKinRelationship:     nokRel,
 		NextOfKinPhone:            nokPhone,
+		NextOfKinGhanaCardNo:      input.NextOfKinGhanaCardNo,
 		NextOfKinPhoto:            nokPhoto,
+		Ref1Name:                  input.Ref1Name,
+		Ref1Relationship:          input.Ref1Relationship,
+		Ref1Phone:                 input.Ref1Phone,
+		Ref1GhanaCardNo:           input.Ref1GhanaCardNo,
+		Ref1Photo:                 input.Ref1Photo,
+		Ref2Name:                  input.Ref2Name,
+		Ref2Relationship:          input.Ref2Relationship,
+		Ref2Phone:                 input.Ref2Phone,
+		Ref2GhanaCardNo:           input.Ref2GhanaCardNo,
+		Ref2Photo:                 input.Ref2Photo,
 		IsExecutive:               input.IsExecutive,
 		ExecutiveNationalPosition: input.ExecutiveNationalPosition,
 		ExecutiveRegionalPosition: input.ExecutiveRegionalPosition,
 		ExecutiveZonalPosition:    input.ExecutiveZonalPosition,
 		MembershipCategory:        input.MembershipCategory,
+		EducationLevel:            input.EducationLevel,
 		TradeType:                 input.TradeType,
 		ShopName:                  input.ShopName,
 		ShopLocation:              input.ShopLocation,
@@ -148,22 +160,22 @@ func (s *service) Review(ctx context.Context, id string, input ReviewApplication
 	if input.Status == "Approved" && app.MemberID == "" {
 		// Automatically register as a member
 		newMember, err := s.memberServ.Create(ctx, members.CreateMemberDTO{
-			Name:           app.Applicant,
-			Phone:          app.Phone,
-			Email:          app.Email,
-			WorkshopID:     app.WorkshopID,
-			Chapter:        app.Chapter,
-			Specialization: app.Specialization,
-			Joined:         today,
-			Status:         "Active",
-			Photo:          app.Photo,
+			Name:               app.Applicant,
+			Phone:              app.Phone,
+			Email:              app.Email,
+			WorkshopID:         app.WorkshopID,
+			Chapter:            app.Chapter,
+			Specialization:     app.Specialization,
+			MembershipCategory: app.MembershipCategory,
+			Joined:             today,
+			Photo:              app.Photo,
 			NextOfKin: &members.NextOfKinDTO{
 				Name:         app.NextOfKinName,
 				Relationship: app.NextOfKinRelationship,
 				Phone:        app.NextOfKinPhone,
 				Photo:        app.NextOfKinPhoto,
 			},
-		})
+		}, members.RoleChairman) // the Chairman's decision on the application is the approval
 		if err == nil && newMember != nil {
 			app.MemberID = newMember.ID
 		}

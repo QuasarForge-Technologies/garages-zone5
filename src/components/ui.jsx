@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ChevronDown, ChevronLeft, ChevronRight, Search, X } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, Search, Trash2, Upload, X, Image as ImageIcon } from "lucide-react";
 
 export function Button({ children, variant = "primary", className = "", ...props }) {
   const colors = {
@@ -18,18 +18,21 @@ export function Badge({ children, tone }) {
     ? "green"
     : ["Overdue", "Rejected"].includes(status)
       ? "red"
-      : ["Pending", "Pending review", "Partially paid", "Allocated", "Correction requested"].includes(status)
+      : ["Pending", "Pending review", "Awaiting approval", "Partially paid", "Allocated", "Correction requested"].includes(status)
         ? "amber"
         : "slate");
   const tones = { green: "bg-emerald-50 text-emerald-700 ring-emerald-600/10", red: "bg-rose-50 text-rose-700 ring-rose-600/10", amber: "bg-amber-50 text-amber-800 ring-amber-600/10", slate: "bg-slate-100 text-slate-600 ring-slate-500/10", blue: "bg-blue-50 text-blue-700 ring-blue-600/10" };
   return <span className={`inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-semibold ring-1 ring-inset ${tones[style]}`}>{children}</span>;
 }
 
-export function MetricCard({ icon: Icon, label, value, detail, tone = "green" }) {
+export function MetricCard({ icon: Icon, label, value, detail, tone = "green", onClick }) {
   const iconTones = { green: "bg-emerald-50 text-brand", amber: "bg-amber-50 text-amber-700", blue: "bg-blue-50 text-blue-700", red: "bg-rose-50 text-rose-700" };
-  return <motion.article initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
-    <div className="flex items-start justify-between gap-3"><div><p className="text-xs font-medium text-muted">{label}</p><p className="mt-2 text-2xl font-semibold tracking-tight text-ink">{value}</p><p className="mt-1 text-[11px] text-slate-500">{detail}</p></div><span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${iconTones[tone]}`}><Icon size={19} /></span></div>
-  </motion.article>;
+  const interactive = typeof onClick === "function";
+  const content = <div className="flex items-start justify-between gap-3"><div><p className="text-xs font-medium text-muted">{label}</p><p className="mt-2 text-2xl font-semibold tracking-tight text-ink">{value}</p><p className="mt-1 text-[11px] text-slate-500">{detail}</p></div><span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${iconTones[tone]}`}><Icon size={19} /></span></div>;
+  if (interactive) {
+    return <motion.button whileTap={{ scale: 0.98 }} onClick={onClick} type="button" className="w-full rounded-2xl border border-line bg-white p-4 text-left shadow-card transition hover:border-brand/40 hover:shadow-card-hover sm:p-5">{content}</motion.button>;
+  }
+  return <motion.article initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">{content}</motion.article>;
 }
 
 export function Panel({ title, description, action, children, className = "" }) {
@@ -47,9 +50,9 @@ export function Notice({ children }) {
   return <p className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-3 text-xs leading-5 text-amber-900">{children}</p>;
 }
 
-export function DataTable({ rows, columns, searchFields = [], emptyText = "No matching records.", statusKey, statusOptions = [], pageSize = 8, toolbar }) {
+export function DataTable({ rows, columns, searchFields = [], emptyText = "No matching records.", statusKey, statusOptions = [], pageSize = 8, toolbar, onRowClick, initialStatus = "All" }) {
   const [query, setQuery] = useState("");
-  const [status, setStatus] = useState("All");
+  const [status, setStatus] = useState(initialStatus);
   const [sort, setSort] = useState({ key: "", direction: "asc" });
   const [page, setPage] = useState(0);
 
@@ -85,7 +88,7 @@ export function DataTable({ rows, columns, searchFields = [], emptyText = "No ma
     <div className="overflow-x-auto">
       <table className="w-full min-w-[720px] text-left">
         <thead className="bg-slate-50/80 text-[10px] uppercase tracking-wide text-slate-400"><tr>{columns.map((column) => <th key={column.key} className="px-4 py-3 font-semibold sm:px-5"><button disabled={!column.sortable} onClick={() => setSort((current) => ({ key: column.key, direction: current.key === column.key && current.direction === "asc" ? "desc" : "asc" }))} className={column.sortable ? "inline-flex items-center gap-1 hover:text-ink" : "cursor-default"}>{column.label}{column.sortable && sort.key === column.key && <span aria-hidden="true">{sort.direction === "asc" ? "↑" : "↓"}</span>}</button></th>)}</tr></thead>
-        <tbody className="divide-y divide-slate-100">{visibleRows.map((row) => <tr key={row.id} className="text-xs transition hover:bg-emerald-50/30">{columns.map((column) => <td key={column.key} className={`px-4 py-3.5 align-middle sm:px-5 ${column.className ?? ""}`}>{column.render ? column.render(row) : row[column.key] ?? "—"}</td>)}</tr>)}</tbody>
+        <tbody className="divide-y divide-slate-100">{visibleRows.map((row) => <tr key={row.id} onClick={(e) => { if (onRowClick && !e.target.closest("button, a, input, select")) onRowClick(row); }} className={`text-xs transition hover:bg-emerald-50/30 ${onRowClick ? "cursor-pointer" : ""}`}>{columns.map((column) => <td key={column.key} className={`px-4 py-3.5 align-middle sm:px-5 ${column.className ?? ""}`}>{column.render ? column.render(row) : row[column.key] ?? "—"}</td>)}</tr>)}</tbody>
       </table>
     </div>
     {!visibleRows.length && <EmptyState description={emptyText} />}
@@ -113,6 +116,61 @@ export function ConfirmDialog({ title, description, confirmText = "Confirm", onC
   return <Dialog title={title} description={description} onClose={onCancel}>
     <div className="flex justify-end gap-2"><Button variant="secondary" onClick={onCancel}>Cancel</Button><Button variant={danger ? "danger" : "primary"} onClick={onConfirm}>{confirmText}</Button></div>
   </Dialog>;
+}
+
+export function PhotoUploader({ label, photo, onPhotoChange, onPhotoRemove, hint }) {
+  const fileInputRef = useRef(null);
+  const handleFile = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file || !file.type.startsWith("image/")) return;
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const img = new window.Image();
+      img.onload = () => {
+        const canvas = document.createElement("canvas");
+        let width = img.width;
+        let height = img.height;
+        const maxDim = 800;
+        if (width > maxDim || height > maxDim) {
+          if (width > height) { height = Math.round((height * maxDim) / width); width = maxDim; }
+          else { width = Math.round((width * maxDim) / height); height = maxDim; }
+        }
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, width, height);
+        onPhotoChange(canvas.toDataURL("image/jpeg", 0.85));
+      };
+      img.src = event.target.result;
+    };
+    reader.readAsDataURL(file);
+  };
+  return (
+    <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-3.5">
+      <div className="flex items-center justify-between mb-2">
+        <label className="text-xs font-semibold text-slate-700">{label}{hint && <span className="font-normal text-slate-400">{hint}</span>}</label>
+        {photo && <button type="button" onClick={onPhotoRemove} className="inline-flex items-center gap-1 text-[11px] font-medium text-rose-600 hover:text-rose-700"><Trash2 size={12} /> Remove</button>}
+      </div>
+      <div className="flex items-center gap-4">
+        {photo ? (
+          <div className="relative group shrink-0">
+            <img src={photo} alt={label} className="h-20 w-20 rounded-xl object-cover border-2 border-emerald-500/40 shadow-sm" />
+            <button type="button" onClick={() => { if (fileInputRef.current) fileInputRef.current.click(); }} className="absolute inset-0 bg-slate-900/50 rounded-xl opacity-0 group-hover:opacity-100 transition flex items-center justify-center text-white text-[10px] font-medium">Change</button>
+          </div>
+        ) : (
+          <div onClick={() => { if (fileInputRef.current) fileInputRef.current.click(); }} className="flex h-20 w-20 shrink-0 cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 bg-white text-slate-400 transition hover:border-brand hover:text-brand">
+            <ImageIcon size={22} />
+            <span className="mt-1 text-[9px] font-semibold uppercase tracking-wider">Upload</span>
+          </div>
+        )}
+        <div className="min-w-0 flex-1">
+          <input ref={fileInputRef} type="file" accept="image/*" onChange={handleFile} className="hidden" />
+          <button type="button" onClick={() => { if (fileInputRef.current) fileInputRef.current.click(); }} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 hover:text-brand"><Upload size={13} />{photo ? "Replace photo" : "Select image"}</button>
+          <p className="mt-1.5 text-[11px] text-slate-400">Passport photo · JPG, PNG, or WebP</p>
+        </div>
+      </div>
+    </div>
+  );
 }
 
 export function ToastViewport({ toasts, onDismiss }) {

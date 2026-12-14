@@ -58,6 +58,15 @@ const TRADES = [
   "Sale of Spare Parts",
 ];
 
+const EDUCATION_LEVELS = [
+  "No Formal Education",
+  "Primary School",
+  "JHS / Middle School",
+  "SHS / Secondary",
+  "Vocational / Technical (NVTI)",
+  "Tertiary / Polytechnic / University",
+];
+
 // Helper to compress and convert image files to lightweight base64 data URLs
 function processImageFile(file, maxDimension = 800, quality = 0.85) {
   return new Promise((resolve, reject) => {
@@ -132,19 +141,21 @@ export default function MembershipRegistrationPage() {
     hasNHIA: false,
     nhiaNo: "",
 
-    // Step 3: Dependants' Information
-    spouseName: "",
-    spousePhone: "",
-    motherName: "",
-    motherDob: "",
-    motherPhone: "",
-    fatherName: "",
-    fatherDob: "",
-    fatherPhone: "",
+    // Step 3: Next of Kin & Other Contacts (2 additional people)
     kinName: "",
     kinRelationship: "Spouse",
     kinPhone: "",
-    childrenCount: 0,
+    nextOfKinGhanaCardNo: "",
+    ref1Name: "",
+    ref1Relationship: "",
+    ref1Phone: "",
+    ref1GhanaCardNo: "",
+    ref1Photo: "",
+    ref2Name: "",
+    ref2Relationship: "",
+    ref2Phone: "",
+    ref2GhanaCardNo: "",
+    ref2Photo: "",
 
     // Step 4: Membership Information
     isExecutive: false,
@@ -152,12 +163,13 @@ export default function MembershipRegistrationPage() {
     executiveRegionalPosition: "",
     executiveZonalPosition: "",
     membershipCategory: "Master",
-    tradeType: "Engine Mechanics & Overhauling",
+    educationLevel: "",
+    tradeType: "Auto Mechanics",
     shopName: "",
     shopLocation: "Suame Magazine Zone 5",
     workshopId: "",
     chapter: "Suame / Kumasi",
-    specialization: "Engine Mechanics & Overhauling",
+    specialization: "Auto Mechanics",
     membershipDuration: "New Applicant",
     workersCount: 2,
 
@@ -279,6 +291,10 @@ export default function MembershipRegistrationPage() {
         notify("Next of kin required", "Please enter next of kin contact name and telephone.");
         return false;
       }
+      if (!formData.ref1Name.trim() || !formData.ref1Phone.trim() || !formData.ref2Name.trim() || !formData.ref2Phone.trim()) {
+        notify("Two additional contacts required", "Please provide names and phone numbers for both additional people.");
+        return false;
+      }
       return true;
     }
     if (step === 4) {
@@ -341,7 +357,7 @@ export default function MembershipRegistrationPage() {
   const steps = [
     { num: 1, label: "Personal Info", icon: User },
     { num: 2, label: "Identification", icon: IdCard },
-    { num: 3, label: "Dependants", icon: Users },
+    { num: 3, label: "Next of Kin & Contacts", icon: Users },
     { num: 4, label: "Membership", icon: Briefcase },
     { num: 5, label: "Photos & Signature", icon: PenTool },
     { num: 6, label: "Review & Submit", icon: FileCheck2 },
@@ -356,7 +372,7 @@ export default function MembershipRegistrationPage() {
           </div>
           <h2 className="mt-4 text-2xl font-bold text-ink">Application Submitted Successfully!</h2>
           <p className="mt-2 text-sm text-muted">
-            The membership registration form for <strong>{submittedApp.applicant}</strong> has been logged in the official GNAG Zone 5 review queue.
+            The membership registration form for <strong>{submittedApp.applicant}</strong> has been logged in the official GNAG Zone 5 (Greater Accra Region) review queue.
           </p>
 
           <div className="mt-6 rounded-xl border border-slate-200 bg-slate-50 p-4 text-left text-xs space-y-2">
@@ -845,119 +861,26 @@ export default function MembershipRegistrationPage() {
             </div>
           )}
 
-          {/* STEP 3: DEPENDANTS' INFORMATION */}
+          {/* STEP 3: NEXT OF KIN & TWO ADDITIONAL CONTACTS */}
           {currentStep === 3 && (
             <div className="space-y-6">
               <div>
                 <h2 className="text-base font-semibold text-ink flex items-center gap-2">
                   <Users size={18} className="text-brand" />
-                  Section 3: Dependants' & Family Information
+                  Section 3: Next of Kin &amp; Two Other Contacts
                 </h2>
                 <p className="mt-1 text-xs text-muted">
-                  Spouse, parental origins, next-of-kin emergency contact and children.
+                  Provide your designated Next of Kin and two other people (with their photographs and Ghana Card numbers).
                 </p>
               </div>
 
-              {/* Spouse */}
-              <div className="rounded-xl border border-slate-200 p-4 bg-white space-y-3">
-                <p className="text-xs font-semibold text-slate-700">Spouse Details (If married)</p>
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <FormField label="Spouse Full Name">
-                    <input
-                      type="text"
-                      value={formData.spouseName}
-                      onChange={(e) => updateField("spouseName", e.target.value)}
-                      placeholder="e.g. Mrs. Abena Darko"
-                      className={inputClass}
-                    />
-                  </FormField>
-                  <FormField label="Spouse Telephone">
-                    <input
-                      type="tel"
-                      value={formData.spousePhone}
-                      onChange={(e) => updateField("spousePhone", e.target.value)}
-                      placeholder="+233 24 000 0000"
-                      className={inputClass}
-                    />
-                  </FormField>
-                </div>
-              </div>
-
-              {/* Mother */}
-              <div className="rounded-xl border border-slate-200 p-4 bg-white space-y-3">
-                <p className="text-xs font-semibold text-slate-700">Mother's Information</p>
-                <div className="grid gap-3 sm:grid-cols-3">
-                  <FormField label="Mother's Full Name">
-                    <input
-                      type="text"
-                      value={formData.motherName}
-                      onChange={(e) => updateField("motherName", e.target.value)}
-                      placeholder="e.g. Grace Mensah"
-                      className={inputClass}
-                    />
-                  </FormField>
-                  <FormField label="Mother's Date of Birth / Age">
-                    <input
-                      type="text"
-                      value={formData.motherDob}
-                      onChange={(e) => updateField("motherDob", e.target.value)}
-                      placeholder="e.g. 1958 or 68 yrs"
-                      className={inputClass}
-                    />
-                  </FormField>
-                  <FormField label="Mother's Telephone">
-                    <input
-                      type="tel"
-                      value={formData.motherPhone}
-                      onChange={(e) => updateField("motherPhone", e.target.value)}
-                      placeholder="+233 20 000 0000"
-                      className={inputClass}
-                    />
-                  </FormField>
-                </div>
-              </div>
-
-              {/* Father */}
-              <div className="rounded-xl border border-slate-200 p-4 bg-white space-y-3">
-                <p className="text-xs font-semibold text-slate-700">Father's Information</p>
-                <div className="grid gap-3 sm:grid-cols-3">
-                  <FormField label="Father's Full Name">
-                    <input
-                      type="text"
-                      value={formData.fatherName}
-                      onChange={(e) => updateField("fatherName", e.target.value)}
-                      placeholder="e.g. Opanin Kofi Darko"
-                      className={inputClass}
-                    />
-                  </FormField>
-                  <FormField label="Father's Date of Birth / Age">
-                    <input
-                      type="text"
-                      value={formData.fatherDob}
-                      onChange={(e) => updateField("fatherDob", e.target.value)}
-                      placeholder="e.g. 1952 or 74 yrs"
-                      className={inputClass}
-                    />
-                  </FormField>
-                  <FormField label="Father's Telephone">
-                    <input
-                      type="tel"
-                      value={formData.fatherPhone}
-                      onChange={(e) => updateField("fatherPhone", e.target.value)}
-                      placeholder="+233 24 000 0000"
-                      className={inputClass}
-                    />
-                  </FormField>
-                </div>
-              </div>
-
-              {/* Next of Kin & Children */}
-              <div className="rounded-xl border border-emerald-200/80 bg-emerald-50/40 p-4 space-y-3">
+              {/* Next of Kin */}
+              <div className="rounded-xl border border-emerald-200/80 bg-emerald-50/40 p-4 space-y-4">
                 <p className="text-xs font-semibold text-emerald-950 flex items-center gap-1.5">
                   <Shield size={14} className="text-brand" />
-                  Designated Next of Kin & Children
+                  1. Designated Next of Kin
                 </p>
-                <div className="grid gap-3 sm:grid-cols-3">
+                <div className="grid gap-3 sm:grid-cols-2">
                   <FormField label="Next of Kin Full Name" hint="(Required)">
                     <input
                       type="text"
@@ -988,18 +911,216 @@ export default function MembershipRegistrationPage() {
                       className={inputClass}
                     />
                   </FormField>
-                </div>
-
-                <div className="pt-2">
-                  <FormField label="Total Number of Children">
+                  <FormField label="Ghana Card Number" hint="(e.g. GHA-123456789-0)">
                     <input
-                      type="number"
-                      min="0"
-                      value={formData.childrenCount}
-                      onChange={(e) => updateField("childrenCount", Number(e.target.value))}
+                      type="text"
+                      value={formData.nextOfKinGhanaCardNo}
+                      onChange={(e) => updateField("nextOfKinGhanaCardNo", e.target.value.toUpperCase())}
+                      placeholder="GHA-000000000-0"
                       className={inputClass}
                     />
                   </FormField>
+                </div>
+
+                <div className="flex items-center gap-4 rounded-xl border border-emerald-200/60 bg-white p-3">
+                  {formData.nextOfKinPhoto ? (
+                    <img
+                      src={formData.nextOfKinPhoto}
+                      alt="Next of Kin"
+                      className="h-16 w-16 rounded-xl object-cover border border-emerald-300 shadow-sm"
+                    />
+                  ) : (
+                    <div className="flex h-16 w-16 items-center justify-center rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 text-slate-400">
+                      <Camera size={20} />
+                    </div>
+                  )}
+                  <div className="flex-1">
+                    <p className="text-xs font-semibold text-slate-700 mb-1">Next of Kin Photograph</p>
+                    <div className="flex items-center gap-2">
+                      <label className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-sm cursor-pointer hover:bg-slate-50 hover:text-brand transition">
+                        <Upload size={13} /> Upload Photo
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={(e) => handlePhotoUpload(e, "nextOfKinPhoto")}
+                          className="hidden"
+                        />
+                      </label>
+                      {formData.nextOfKinPhoto && (
+                        <button
+                          type="button"
+                          onClick={() => updateField("nextOfKinPhoto", "")}
+                          className="text-[11px] text-rose-600 hover:text-rose-700 font-medium"
+                        >
+                          Remove
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Other Person 1 */}
+              <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-4">
+                <p className="text-xs font-semibold text-slate-800">2. Other Person / Contact 1</p>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <FormField label="Full Name" hint="(Required)">
+                    <input
+                      type="text"
+                      required
+                      value={formData.ref1Name}
+                      onChange={(e) => updateField("ref1Name", e.target.value)}
+                      placeholder="e.g. Kofi Boateng"
+                      className={inputClass}
+                    />
+                  </FormField>
+                  <FormField label="Relationship">
+                    <input
+                      type="text"
+                      value={formData.ref1Relationship}
+                      onChange={(e) => updateField("ref1Relationship", e.target.value)}
+                      placeholder="e.g. Brother / Colleague"
+                      className={inputClass}
+                    />
+                  </FormField>
+                  <FormField label="Telephone Number" hint="(Required)">
+                    <input
+                      type="tel"
+                      required
+                      value={formData.ref1Phone}
+                      onChange={(e) => updateField("ref1Phone", e.target.value)}
+                      placeholder="+233 24 000 0000"
+                      className={inputClass}
+                    />
+                  </FormField>
+                  <FormField label="Ghana Card Number" hint="(e.g. GHA-123456789-0)">
+                    <input
+                      type="text"
+                      value={formData.ref1GhanaCardNo}
+                      onChange={(e) => updateField("ref1GhanaCardNo", e.target.value.toUpperCase())}
+                      placeholder="GHA-000000000-0"
+                      className={inputClass}
+                    />
+                  </FormField>
+                </div>
+
+                <div className="flex items-center gap-4 rounded-xl border border-slate-200 bg-slate-50/60 p-3">
+                  {formData.ref1Photo ? (
+                    <img
+                      src={formData.ref1Photo}
+                      alt="Contact 1"
+                      className="h-16 w-16 rounded-xl object-cover border border-slate-300 shadow-sm"
+                    />
+                  ) : (
+                    <div className="flex h-16 w-16 items-center justify-center rounded-xl border-2 border-dashed border-slate-300 bg-white text-slate-400">
+                      <Camera size={20} />
+                    </div>
+                  )}
+                  <div className="flex-1">
+                    <p className="text-xs font-semibold text-slate-700 mb-1">Contact 1 Photograph</p>
+                    <div className="flex items-center gap-2">
+                      <label className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-sm cursor-pointer hover:bg-slate-50 hover:text-brand transition">
+                        <Upload size={13} /> Upload Photo
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={(e) => handlePhotoUpload(e, "ref1Photo")}
+                          className="hidden"
+                        />
+                      </label>
+                      {formData.ref1Photo && (
+                        <button
+                          type="button"
+                          onClick={() => updateField("ref1Photo", "")}
+                          className="text-[11px] text-rose-600 hover:text-rose-700 font-medium"
+                        >
+                          Remove
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Other Person 2 */}
+              <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-4">
+                <p className="text-xs font-semibold text-slate-800">3. Other Person / Contact 2</p>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <FormField label="Full Name" hint="(Required)">
+                    <input
+                      type="text"
+                      required
+                      value={formData.ref2Name}
+                      onChange={(e) => updateField("ref2Name", e.target.value)}
+                      placeholder="e.g. Ama Serwaa"
+                      className={inputClass}
+                    />
+                  </FormField>
+                  <FormField label="Relationship">
+                    <input
+                      type="text"
+                      value={formData.ref2Relationship}
+                      onChange={(e) => updateField("ref2Relationship", e.target.value)}
+                      placeholder="e.g. Sister / Guarantor"
+                      className={inputClass}
+                    />
+                  </FormField>
+                  <FormField label="Telephone Number" hint="(Required)">
+                    <input
+                      type="tel"
+                      required
+                      value={formData.ref2Phone}
+                      onChange={(e) => updateField("ref2Phone", e.target.value)}
+                      placeholder="+233 20 000 0000"
+                      className={inputClass}
+                    />
+                  </FormField>
+                  <FormField label="Ghana Card Number" hint="(e.g. GHA-123456789-0)">
+                    <input
+                      type="text"
+                      value={formData.ref2GhanaCardNo}
+                      onChange={(e) => updateField("ref2GhanaCardNo", e.target.value.toUpperCase())}
+                      placeholder="GHA-000000000-0"
+                      className={inputClass}
+                    />
+                  </FormField>
+                </div>
+
+                <div className="flex items-center gap-4 rounded-xl border border-slate-200 bg-slate-50/60 p-3">
+                  {formData.ref2Photo ? (
+                    <img
+                      src={formData.ref2Photo}
+                      alt="Contact 2"
+                      className="h-16 w-16 rounded-xl object-cover border border-slate-300 shadow-sm"
+                    />
+                  ) : (
+                    <div className="flex h-16 w-16 items-center justify-center rounded-xl border-2 border-dashed border-slate-300 bg-white text-slate-400">
+                      <Camera size={20} />
+                    </div>
+                  )}
+                  <div className="flex-1">
+                    <p className="text-xs font-semibold text-slate-700 mb-1">Contact 2 Photograph</p>
+                    <div className="flex items-center gap-2">
+                      <label className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-sm cursor-pointer hover:bg-slate-50 hover:text-brand transition">
+                        <Upload size={13} /> Upload Photo
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={(e) => handlePhotoUpload(e, "ref2Photo")}
+                          className="hidden"
+                        />
+                      </label>
+                      {formData.ref2Photo && (
+                        <button
+                          type="button"
+                          onClick={() => updateField("ref2Photo", "")}
+                          className="text-[11px] text-rose-600 hover:text-rose-700 font-medium"
+                        >
+                          Remove
+                        </button>
+                      )}
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
@@ -1184,15 +1305,34 @@ export default function MembershipRegistrationPage() {
                   />
                 </FormField>
 
-                <FormField label="Number of Workers / Apprentices">
-                  <input
-                    type="number"
-                    min="0"
-                    value={formData.workersCount}
-                    onChange={(e) => updateField("workersCount", Number(e.target.value))}
-                    className={inputClass}
-                  />
-                </FormField>
+                {(formData.membershipCategory === "Apprentice" || formData.membershipCategory === "Associate Member") && (
+                  <FormField label="Level of Education">
+                    <select
+                      value={formData.educationLevel}
+                      onChange={(e) => updateField("educationLevel", e.target.value)}
+                      className={inputClass}
+                    >
+                      <option value="">Select level of education…</option>
+                      {EDUCATION_LEVELS.map((level) => (
+                        <option key={level} value={level}>
+                          {level}
+                        </option>
+                      ))}
+                    </select>
+                  </FormField>
+                )}
+
+                {formData.membershipCategory !== "Apprentice" && (
+                  <FormField label="Number of Workers / Apprentices">
+                    <input
+                      type="number"
+                      min="0"
+                      value={formData.workersCount}
+                      onChange={(e) => updateField("workersCount", Number(e.target.value))}
+                      className={inputClass}
+                    />
+                  </FormField>
+                )}
               </div>
             </div>
           )}
@@ -1385,7 +1525,7 @@ export default function MembershipRegistrationPage() {
                   Section 6: Review & Final Submission
                 </h2>
                 <p className="mt-1 text-xs text-muted">
-                  Verify your registration details before transmitting to the GNAG Zone 5 Association Secretariat.
+                  Verify your registration details before transmitting to the Ghana National Association of Garages Zone 5 Secretariat.
                 </p>
               </div>
 
@@ -1436,9 +1576,49 @@ export default function MembershipRegistrationPage() {
                       <h3 className="font-semibold text-ink text-sm">{formData.kinName}</h3>
                       <p className="text-xs text-slate-500">{formData.kinRelationship}</p>
                       <p className="text-xs text-slate-500">{formData.kinPhone}</p>
+                      {formData.nextOfKinGhanaCardNo && (
+                        <p className="text-[11px] font-mono text-slate-600 mt-0.5">
+                          Ghana Card: {formData.nextOfKinGhanaCardNo}
+                        </p>
+                      )}
                     </div>
                   </div>
                 </div>
+              </div>
+
+              {/* Additional 2 Contacts Summary */}
+              <div className="grid gap-4 sm:grid-cols-2">
+                {[
+                  { title: "Other Person / Contact 1", name: formData.ref1Name, rel: formData.ref1Relationship, phone: formData.ref1Phone, card: formData.ref1GhanaCardNo, photo: formData.ref1Photo },
+                  { title: "Other Person / Contact 2", name: formData.ref2Name, rel: formData.ref2Relationship, phone: formData.ref2Phone, card: formData.ref2GhanaCardNo, photo: formData.ref2Photo },
+                ].map((person) => (
+                  <div key={person.title} className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+                    <p className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3 flex items-center gap-1.5">
+                      <Users size={13} className="text-slate-600" /> {person.title}
+                    </p>
+                    <div className="flex items-center gap-4">
+                      {person.photo ? (
+                        <img
+                          src={person.photo}
+                          alt={person.name || person.title}
+                          className="h-16 w-16 rounded-2xl object-cover border border-slate-200 shadow-sm"
+                        />
+                      ) : (
+                        <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-slate-100 text-slate-400">
+                          <ImageIcon size={22} />
+                        </div>
+                      )}
+                      <div>
+                        <h3 className="font-semibold text-ink text-sm">{person.name || "—"}</h3>
+                        {person.rel && <p className="text-xs text-slate-500">{person.rel}</p>}
+                        <p className="text-xs text-slate-500">{person.phone || "—"}</p>
+                        <p className="text-[11px] font-mono text-slate-600 mt-0.5">
+                          Ghana Card: {person.card || "—"}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                ))}
               </div>
 
               {/* Comprehensive Summary Table */}
@@ -1460,8 +1640,17 @@ export default function MembershipRegistrationPage() {
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-2">
                     <div><span className="text-slate-400">Company / Shop:</span> <strong>{formData.shopName}</strong></div>
                     <div><span className="text-slate-400">Trade:</span> <strong>{formData.tradeType}</strong></div>
-                    <div><span className="text-slate-400">Workers/Apprentices:</span> <strong>{formData.workersCount}</strong></div>
+                    {formData.membershipCategory === "Apprentice" ? (
+                      <div><span className="text-slate-400">Level of Education:</span> <strong>{formData.educationLevel || "—"}</strong></div>
+                    ) : (
+                      <div><span className="text-slate-400">Workers/Apprentices:</span> <strong>{formData.workersCount}</strong></div>
+                    )}
                   </div>
+                  {formData.membershipCategory === "Associate Member" && (
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-2">
+                      <div><span className="text-slate-400">Level of Education:</span> <strong>{formData.educationLevel || "—"}</strong></div>
+                    </div>
+                  )}
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-2">
                     <div><span className="text-slate-400">Ghana Card:</span> <strong>{formData.ghanaCardNo || "—"}</strong></div>
                     <div><span className="text-slate-400">Voter ID:</span> <strong>{formData.voterIdNo || "—"}</strong></div>

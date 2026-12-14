@@ -20,13 +20,29 @@ import {
   Wallet,
   X,
 } from "lucide-react";
+import { useAuth } from "../hooks/AuthProvider";
 import { useAssociation } from "../hooks/AssociationProvider";
+import { billBalance, billIsOpen, billTotals } from "../utils/finance";
 import { currency, dateLabel, getInitials } from "../utils/format";
-import { Badge, Button, ConfirmDialog, DataTable, Dialog, FormField, inputClass, MetricCard, Notice, Panel } from "../components/ui";
+import { scrollToId } from "../utils/navigation";
+import { Badge, Button, ConfirmDialog, DataTable, Dialog, FormField, inputClass, MetricCard, Panel } from "../components/ui";
 import { PageHeading } from "./DashboardPage";
+
+const BILL_CATEGORIES = [
+  "Land rent",
+  "Business operating Permit",
+  "Property rate",
+  "Dues/Subscription",
+  "Office upkeep",
+  "Development levy",
+  "Arrears",
+  "20% interest",
+];
 
 export default function FinancePage() {
   const { members, workshops, bills, payments, addBill, addBatchBills, removeBill, recordPayment, notify } = useAssociation();
+  const { user } = useAuth();
+  const isChairman = user?.role === "Chairman";
   const [dialog, setDialog] = useState("");
   const [deletingBill, setDeletingBill] = useState(null);
   const [printPayment, setPrintPayment] = useState(null);
@@ -36,7 +52,11 @@ export default function FinancePage() {
   const [billMemberId, setBillMemberId] = useState("");
   const [billEmail, setBillEmail] = useState("");
   const [billPhone, setBillPhone] = useState("");
-  const [billCategory, setBillCategory] = useState("Membership dues");
+  const [billCategory, setBillCategory] = useState(BILL_CATEGORIES[0]);
+  const [selectedCategories, setSelectedCategories] = useState(() => new Set([BILL_CATEGORIES[0]]));
+  const [categoryAmounts, setCategoryAmounts] = useState(() =>
+    Object.fromEntries(BILL_CATEGORIES.map((c) => [c, 150]))
+  );
   const [billDescription, setBillDescription] = useState("");
   const [billDue, setBillDue] = useState(() => {
     const d = new Date();
@@ -60,8 +80,7 @@ export default function FinancePage() {
     memberName: members.find((member) => member.id === bill.memberId)?.name ?? bill.memberName ?? "",
   }));
   const visiblePayments = payments;
-  const outstanding = visibleBills.reduce((sum, bill) => sum + Math.max(0, bill.amount - bill.paid), 0);
-  const collected = visibleBills.reduce((sum, bill) => sum + bill.paid, 0);
+  const { outstanding, collected } = billTotals(visibleBills);
 
   // Sync bill dialog member selection (single mode)
   const handleBillMemberChange = (memberId) => {
@@ -89,7 +108,9 @@ export default function FinancePage() {
     setBillMemberId(firstMember?.id || "");
     setBillEmail(firstMember?.email || "");
     setBillPhone(firstMember?.phone || "");
-    setBillCategory("Membership dues");
+    setBillCategory(BILL_CATEGORIES[0]);
+    setSelectedCategories(new Set([BILL_CATEGORIES[0]]));
+    setCategoryAmounts(Object.fromEntries(BILL_CATEGORIES.map((c) => [c, 150])));
     setBillDescription("");
     const d = new Date();
     d.setDate(d.getDate() + 14);
@@ -183,15 +204,58 @@ export default function FinancePage() {
     }));
   };
 
+  const toggleCategory = (cat) => {
+    const next = new Set(selectedCategories);
+    if (next.has(cat)) next.delete(cat);
+    else next.add(cat);
+    setSelectedCategories(next);
+    setBillCategory(Array.from(next)[0] || BILL_CATEGORIES[0]);
+  };
+
+  const selectAllCategories = () => {
+    setSelectedCategories(new Set(BILL_CATEGORIES));
+    setBillCategory(BILL_CATEGORIES[0]);
+  };
+
+  const clearAllCategories = () => {
+    setSelectedCategories(new Set());
+  };
+
+  const handleDropdownCategoryChange = (cat) => {
+    setBillCategory(cat);
+    setSelectedCategories((prev) => {
+      const next = new Set(prev);
+      next.add(cat);
+      return next;
+    });
+  };
+
+  const updateCategoryAmount = (cat, val) => {
+    setCategoryAmounts((prev) => ({ ...prev, [cat]: val }));
+  };
+
+  const selectedCategoryList = useMemo(
+    () => BILL_CATEGORIES.filter((c) => selectedCategories.has(c)),
+    [selectedCategories]
+  );
+
+  const selectedCategoriesTotal = useMemo(
+    () => selectedCategoryList.reduce((sum, cat) => sum + (Number(categoryAmounts[cat]) || 0), 0),
+    [selectedCategoryList, categoryAmounts]
+  );
+
   const totalAllocatedAmount = useMemo(() => {
+    if (selectedCategoryList.length > 1) {
+      return selectedMemberIds.size * selectedCategoriesTotal;
+    }
     return Array.from(selectedMemberIds).reduce((sum, id) => {
       const amt = Number(allocations[id]?.amount) || 0;
       return sum + amt;
     }, 0);
-  }, [selectedMemberIds, allocations]);
+  }, [selectedMemberIds, allocations, selectedCategoryList.length, selectedCategoriesTotal]);
 
   const openPaymentDialog = () => {
-    const firstOpenBill = visibleBills.find((bill) => bill.amount > bill.paid);
+    const firstOpenBill = visibleBills.find(billIsOpen);
     const firstMember = members.find((item) => item.id === firstOpenBill?.memberId);
     setPaymentBillId(firstOpenBill?.id || "");
     setPaymentEmail(firstMember?.email || "");
@@ -202,62 +266,107 @@ export default function FinancePage() {
   const makeBill = async (event) => {
     event.preventDefault();
 
+    if (selectedCategoryList.length === 0) {
+      notify("No bill category selected", "Please select at least one bill category.");
+      return;
+    }
+
+    for (const cat of selectedCategoryList) {
+      const catAmt = Number(categoryAmounts[cat]);
+      if (!catAmt || catAmt <= 0) {
+        notify("Invalid category amount", `Enter a valid amount greater than 0 for "${cat}".`);
+        return;
+      }
+    }
+
     if (billMode === "single") {
       const form = new FormData(event.currentTarget);
       const member = members.find((item) => item.id === (billMemberId || form.get("memberId")));
-      const category = String(form.get("category"));
-      const customDescription = String(form.get("description")).trim();
-      if (category === "Other" && !customDescription) {
-        notify("Bill not created", "Add a description for an Other charge.");
+      if (!member) {
+        notify("Member required", "Please select a member.");
         return;
       }
+      const customDescription = billDescription.trim();
+      const targetEmail = String(form.get("memberEmail") || billEmail).trim();
+      const targetPhone = String(form.get("memberPhone") || billPhone).trim();
+      const targetDue = String(form.get("due") || billDue);
 
-      await addBill({
-        memberId: member.id,
-        memberName: member.name,
-        category,
-        description: category === "Other" ? customDescription : `${category} · ${customDescription || member.name}`,
-        amount: Number(form.get("amount")),
-        due: String(form.get("due")),
-        memberEmail: String(form.get("memberEmail") || billEmail).trim(),
-        memberPhone: String(form.get("memberPhone") || billPhone).trim(),
-      });
-      setDialog("");
+      if (selectedCategoryList.length === 1) {
+        const cat = selectedCategoryList[0];
+        const ok = await addBill({
+          memberId: member.id,
+          memberName: member.name,
+          category: cat,
+          description: customDescription ? `${cat} · ${customDescription}` : `${cat} · ${member.name}`,
+          amount: Number(categoryAmounts[cat]),
+          due: targetDue,
+          memberEmail: targetEmail,
+          memberPhone: targetPhone,
+        });
+        if (ok) setDialog("");
+      } else {
+        const billsPayload = selectedCategoryList.map((cat) => ({
+          memberId: member.id,
+          memberName: member.name,
+          amount: Number(categoryAmounts[cat]),
+          memberEmail: targetEmail,
+          memberPhone: targetPhone,
+          description: customDescription ? `${cat} · ${customDescription}` : `${cat} · ${member.name}`,
+        }));
+        const ok = await addBatchBills({
+          category: "",
+          description: customDescription || "Multiple categories",
+          due: targetDue,
+          bills: billsPayload,
+        });
+        if (ok) setDialog("");
+      }
     } else {
       if (selectedMemberIds.size === 0) {
         notify("No members selected", "Please select at least one member to assign a bill.");
         return;
       }
 
-      if (billCategory === "Other" && !billDescription.trim()) {
-        notify("Missing description", "Add a description for an Other charge.");
-        return;
-      }
-
       const selectedList = members.filter((m) => selectedMemberIds.has(m.id));
-      for (const m of selectedList) {
-        const amt = Number(allocations[m.id]?.amount);
-        if (!amt || amt <= 0) {
-          notify("Invalid allocation", `Please specify a valid amount greater than 0 for ${m.name}.`);
-          return;
-        }
-      }
+      let billsPayload = [];
 
-      const billsPayload = selectedList.map((m) => {
-        const alloc = allocations[m.id] || {};
-        return {
-          memberId: m.id,
-          memberName: m.name,
-          amount: Number(alloc.amount) || Number(uniformAmount) || 100,
-          memberEmail: String(alloc.email || m.email || "").trim(),
-          memberPhone: String(alloc.phone || m.phone || "").trim(),
-          description: billCategory === "Other" ? billDescription : `${billCategory} · ${billDescription || m.name}`,
-        };
-      });
+      if (selectedCategoryList.length === 1) {
+        const cat = selectedCategoryList[0];
+        for (const m of selectedList) {
+          const amt = Number(allocations[m.id]?.amount);
+          if (!amt || amt <= 0) {
+            notify("Invalid allocation", `Please specify a valid amount greater than 0 for ${m.name}.`);
+            return;
+          }
+        }
+        billsPayload = selectedList.map((m) => {
+          const alloc = allocations[m.id] || {};
+          return {
+            memberId: m.id,
+            memberName: m.name,
+            amount: Number(alloc.amount) || Number(categoryAmounts[cat]) || 100,
+            memberEmail: String(alloc.email || m.email || "").trim(),
+            memberPhone: String(alloc.phone || m.phone || "").trim(),
+            description: billDescription ? `${cat} · ${billDescription}` : `${cat} · ${m.name}`,
+          };
+        });
+      } else {
+        billsPayload = selectedList.flatMap((m) => {
+          const alloc = allocations[m.id] || {};
+          return selectedCategoryList.map((cat) => ({
+            memberId: m.id,
+            memberName: m.name,
+            amount: Number(categoryAmounts[cat]),
+            memberEmail: String(alloc.email || m.email || "").trim(),
+            memberPhone: String(alloc.phone || m.phone || "").trim(),
+            description: billDescription ? `${cat} · ${billDescription}` : `${cat} · ${m.name}`,
+          }));
+        });
+      }
 
       const ok = await addBatchBills({
-        category: billCategory,
-        description: billDescription || billCategory,
+        category: selectedCategoryList.length === 1 ? selectedCategoryList[0] : "",
+        description: billDescription || selectedCategoryList.join(", "),
         due: billDue,
         bills: billsPayload,
       });
@@ -323,15 +432,15 @@ export default function FinancePage() {
         key: "balance",
         label: "Balance",
         sortable: true,
-        sortValue: (bill) => bill.amount - bill.paid,
-        render: (bill) => <span className="font-semibold">{currency(Math.max(0, bill.amount - bill.paid))}</span>,
+        sortValue: (bill) => billBalance(bill),
+        render: (bill) => <span className="font-semibold">{currency(billBalance(bill))}</span>,
       },
       { key: "status", label: "Status", sortable: true, render: (bill) => <Badge>{bill.status}</Badge> },
       {
         key: "actions",
         label: "",
         render: (bill) =>
-          bill.paid === 0 ? (
+          bill.paid === 0 && isChairman ? (
             <button
               aria-label={`Delete bill ${bill.id}`}
               title="Delete unpaid bill"
@@ -345,7 +454,7 @@ export default function FinancePage() {
           ),
       },
     ],
-    [members, removeBill]
+    [members, removeBill, isChairman]
   );
 
   const paymentColumns = [
@@ -398,9 +507,9 @@ export default function FinancePage() {
               Create bill
             </Button>
             <Button
-              disabled={!visibleBills.some((bill) => bill.amount > bill.paid)}
+              disabled={!visibleBills.some(billIsOpen)}
               title={
-                !visibleBills.some((bill) => bill.amount > bill.paid)
+                !visibleBills.some(billIsOpen)
                   ? "Create a bill before recording a payment"
                   : undefined
               }
@@ -412,11 +521,6 @@ export default function FinancePage() {
           </>
         }
       />
-      <div className="mb-4">
-        <Notice>
-          Payment entries recorded here automatically dispatch official email receipts to members via Resend.
-        </Notice>
-      </div>
       <div className="mb-5 grid gap-3 sm:grid-cols-3">
         <MetricCard
           icon={CircleDollarSign}
@@ -424,17 +528,19 @@ export default function FinancePage() {
           value={currency(outstanding)}
           detail="Calculated from current bills"
           tone="amber"
+          onClick={() => scrollToId("bills-register")}
         />
-        <MetricCard icon={Wallet} label="Collected" value={currency(collected)} detail="Recorded payment entries" />
+        <MetricCard icon={Wallet} label="Collected" value={currency(collected)} detail="Recorded payment entries" onClick={() => scrollToId("transaction-history")} />
         <MetricCard
           icon={ReceiptText}
           label="Payment records"
           value={String(visiblePayments.length)}
           detail="Official receipt records"
           tone="blue"
+          onClick={() => scrollToId("transaction-history")}
         />
       </div>
-      <Panel title="Bills & charges" description="Membership dues, levies, rent and other association charges.">
+      <div id="bills-register"><Panel title="Bills & charges" description="Membership dues, levies, rent and other association charges.">
         <DataTable
           rows={searchableBills}
           columns={columns}
@@ -443,8 +549,8 @@ export default function FinancePage() {
           statusOptions={["Pending", "Partially paid", "Paid", "Overdue"]}
           emptyText="No bills match this view."
         />
-      </Panel>
-      <div className="mt-5">
+      </Panel></div>
+      <div className="mt-5" id="transaction-history">
         <Panel
           title="Transaction history"
           description="Receipt references are unique local identifiers; receipts are emailed to members."
@@ -503,25 +609,23 @@ export default function FinancePage() {
                   <FormField label="Charge Category">
                     <select
                       value={billCategory}
-                      onChange={(e) => setBillCategory(e.target.value)}
+                      onChange={(e) => handleDropdownCategoryChange(e.target.value)}
                       className={inputClass}
                     >
-                      <option>Membership dues</option>
-                      <option>Workshop levy</option>
-                      <option>Rent</option>
-                      <option>Electricity & Utility</option>
-                      <option>Welfare Fund</option>
-                      <option>Other</option>
+                      {BILL_CATEGORIES.map((cat) => (
+                        <option key={cat} value={cat}>
+                          {cat}
+                        </option>
+                      ))}
                     </select>
                   </FormField>
 
-                  <FormField label="Bill Description">
+                  <FormField label="Bill Description" hint="(Optional)">
                     <input
                       value={billDescription}
                       onChange={(e) => setBillDescription(e.target.value)}
                       className={inputClass}
-                      placeholder="e.g. Annual Dues 2026 or Zonal Levy"
-                      required={billCategory === "Other"}
+                      placeholder="e.g. Annual Dues 2026 or Q1"
                     />
                   </FormField>
 
@@ -535,6 +639,80 @@ export default function FinancePage() {
                       required
                     />
                   </FormField>
+                </div>
+
+                {/* 1b. Select / Deselect Bill Categories & Assign Amount to Each */}
+                <div className="rounded-xl border border-slate-200 bg-white p-3.5 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2">
+                    <div>
+                      <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700">
+                        Bill Categories ({selectedCategoryList.length} of {BILL_CATEGORIES.length} selected)
+                      </h4>
+                      <p className="text-[11px] text-slate-400">
+                        Select or deselect categories and assign an amount to each bill.
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={selectAllCategories}
+                        className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-100"
+                      >
+                        Select All
+                      </button>
+                      <button
+                        type="button"
+                        onClick={clearAllCategories}
+                        className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-100"
+                      >
+                        Clear
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    {BILL_CATEGORIES.map((cat) => {
+                      const checked = selectedCategories.has(cat);
+                      return (
+                        <div
+                          key={cat}
+                          className={`flex items-center justify-between gap-2 rounded-lg border px-3 py-2 transition ${
+                            checked
+                              ? "border-emerald-200 bg-emerald-50/50"
+                              : "border-slate-200 bg-slate-50/40 opacity-75"
+                          }`}
+                        >
+                          <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 text-xs font-medium text-slate-800">
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={() => toggleCategory(cat)}
+                              className="h-4 w-4 rounded text-brand focus:ring-brand"
+                            />
+                            <span className="truncate">{cat}</span>
+                          </label>
+                          <div className="relative w-28 shrink-0">
+                            <span className="pointer-events-none absolute left-2 top-1.5 text-[10px] font-semibold text-slate-400">
+                              GH₵
+                            </span>
+                            <input
+                              type="number"
+                              step="0.01"
+                              min="0.01"
+                              disabled={!checked}
+                              value={categoryAmounts[cat] ?? ""}
+                              onChange={(e) => updateCategoryAmount(cat, e.target.value)}
+                              className={`h-7 w-full rounded-md border pl-8 pr-2 text-xs font-semibold ${
+                                checked
+                                  ? "border-emerald-300 bg-white text-slate-900 focus:border-brand focus:outline-none"
+                                  : "border-slate-200 bg-slate-100 text-slate-400 cursor-not-allowed"
+                              }`}
+                            />
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
 
                 {/* 2. Selection Controls & Filters */}
@@ -833,35 +1011,95 @@ export default function FinancePage() {
                   </div>
                 </div>
 
-                <FormField label="Charge type">
-                  <select name="category" className={inputClass}>
-                    <option>Membership dues</option>
-                    <option>Workshop levy</option>
-                    <option>Rent</option>
-                    <option>Electricity & Utility</option>
-                    <option>Welfare Fund</option>
-                    <option>Other</option>
+                <FormField label="Charge Category">
+                  <select
+                    value={billCategory}
+                    onChange={(e) => handleDropdownCategoryChange(e.target.value)}
+                    className={inputClass}
+                  >
+                    {BILL_CATEGORIES.map((cat) => (
+                      <option key={cat} value={cat}>
+                        {cat}
+                      </option>
+                    ))}
                   </select>
                 </FormField>
 
-                <FormField label="Description">
-                  <input
-                    name="description"
-                    className={inputClass}
-                    placeholder="e.g. Annual dues or October workshop rent"
-                  />
-                </FormField>
+                {/* Select / Deselect Bill Categories & Assign Amount */}
+                <div className="rounded-xl border border-slate-200 bg-white p-3.5 space-y-2.5">
+                  <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+                    <span className="text-xs font-bold uppercase tracking-wider text-slate-700">
+                      Bill Categories ({selectedCategoryList.length} selected)
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={selectAllCategories}
+                        className="rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-100"
+                      >
+                        Select All
+                      </button>
+                      <button
+                        type="button"
+                        onClick={clearAllCategories}
+                        className="rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-100"
+                      >
+                        Clear
+                      </button>
+                    </div>
+                  </div>
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    {BILL_CATEGORIES.map((cat) => {
+                      const checked = selectedCategories.has(cat);
+                      return (
+                        <div
+                          key={cat}
+                          className={`flex items-center justify-between gap-2 rounded-lg border px-3 py-2 transition ${
+                            checked
+                              ? "border-emerald-200 bg-emerald-50/50"
+                              : "border-slate-200 bg-slate-50/40 opacity-75"
+                          }`}
+                        >
+                          <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 text-xs font-medium text-slate-800">
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={() => toggleCategory(cat)}
+                              className="h-4 w-4 rounded text-brand focus:ring-brand"
+                            />
+                            <span className="truncate">{cat}</span>
+                          </label>
+                          <div className="relative w-28 shrink-0">
+                            <span className="pointer-events-none absolute left-2 top-1.5 text-[10px] font-semibold text-slate-400">
+                              GH₵
+                            </span>
+                            <input
+                              type="number"
+                              step="0.01"
+                              min="0.01"
+                              disabled={!checked}
+                              value={categoryAmounts[cat] ?? ""}
+                              onChange={(e) => updateCategoryAmount(cat, e.target.value)}
+                              className={`h-7 w-full rounded-md border pl-8 pr-2 text-xs font-semibold ${
+                                checked
+                                  ? "border-emerald-300 bg-white text-slate-900 focus:border-brand focus:outline-none"
+                                  : "border-slate-200 bg-slate-100 text-slate-400 cursor-not-allowed"
+                              }`}
+                            />
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
 
                 <div className="grid gap-3 sm:grid-cols-2">
-                  <FormField label="Amount (GH₵)">
+                  <FormField label="Description" hint="(Optional)">
                     <input
-                      name="amount"
-                      required
-                      type="number"
-                      min="0.01"
-                      step="0.01"
+                      value={billDescription}
+                      onChange={(e) => setBillDescription(e.target.value)}
                       className={inputClass}
-                      placeholder="500"
+                      placeholder="e.g. Annual dues or 2026 assessment"
                     />
                   </FormField>
                   <FormField label="Due date">
@@ -869,10 +1107,21 @@ export default function FinancePage() {
                       name="due"
                       required
                       type="date"
+                      value={billDue}
+                      onChange={(e) => setBillDue(e.target.value)}
                       className={inputClass}
                       min={new Date().toISOString().slice(0, 10)}
                     />
                   </FormField>
+                </div>
+
+                <div className="flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50/70 px-3.5 py-2.5 text-xs">
+                  <span className="font-semibold text-emerald-900">
+                    Total across {selectedCategoryList.length} selected bill{selectedCategoryList.length === 1 ? "" : "s"}
+                  </span>
+                  <span className="font-mono text-sm font-bold text-emerald-950">
+                    {currency(selectedCategoriesTotal)}
+                  </span>
                 </div>
 
                 <div className="flex justify-end gap-2 border-t border-slate-100 pt-4">
@@ -907,11 +1156,11 @@ export default function FinancePage() {
                   Select an open bill
                 </option>
                 {visibleBills
-                  .filter((bill) => bill.amount > bill.paid)
+                  .filter(billIsOpen)
                   .map((bill) => (
                     <option key={bill.id} value={bill.id}>
                       {bill.id} · {members.find((member) => member.id === bill.memberId)?.name} ·{" "}
-                      {currency(bill.amount - bill.paid)} due
+                      {currency(billBalance(bill))} due
                     </option>
                   ))}
               </select>

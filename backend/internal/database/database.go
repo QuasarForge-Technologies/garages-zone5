@@ -12,7 +12,6 @@ import (
 	"garages-zone5-backend/internal/modules/plots"
 	"garages-zone5-backend/internal/modules/users"
 	"garages-zone5-backend/internal/modules/workshops"
-	"garages-zone5-backend/internal/platform/utils"
 
 	"github.com/glebarez/sqlite"
 	"gorm.io/driver/postgres"
@@ -45,7 +44,9 @@ func Connect(cfg *config.Config) (*gorm.DB, error) {
 		if dbPath == "" {
 			dbPath = "garages.db"
 		}
-		dialector = sqlite.Open(dbPath)
+		// SQLite allows one writer at a time. A busy timeout makes a writer wait for the lock
+		// instead of failing with "database is locked" when payments arrive together.
+		dialector = sqlite.Open(dbPath + "?_pragma=busy_timeout(5000)&_pragma=foreign_keys(1)")
 		log.Printf("Connecting to SQLite database at '%s'...\n", dbPath)
 	}
 
@@ -54,14 +55,27 @@ func Connect(cfg *config.Config) (*gorm.DB, error) {
 		return nil, fmt.Errorf("failed to open database: %w", err)
 	}
 
+	if cfg.DBDriver != "postgres" {
+		// A single SQLite connection serialises writes within this process, so concurrent
+		// requests queue rather than contend for the file lock.
+		sqlDB, err := db.DB()
+		if err != nil {
+			return nil, fmt.Errorf("failed to access database handle: %w", err)
+		}
+		sqlDB.SetMaxOpenConns(1)
+	}
+
 	// Auto-migrate all entities
 	if err := AutoMigrate(db); err != nil {
 		return nil, fmt.Errorf("database migration failed: %w", err)
 	}
 
-	// Seed initial data if database is fresh
-	if err := Seed(db); err != nil {
-		log.Printf("Warning: failed to seed initial data: %v\n", err)
+	// Demo records are for development only. A production database starts empty so that
+	// no sample members, bills or payments can appear in the association's books.
+	if cfg.Env != "production" {
+		if err := Seed(db); err != nil {
+			log.Printf("Warning: failed to seed initial data: %v\n", err)
+		}
 	}
 
 	return db, nil
@@ -90,45 +104,23 @@ func ResetAndSeed(db *gorm.DB) error {
 	db.Exec("DELETE FROM applications")
 	db.Exec("DELETE FROM members")
 	db.Exec("DELETE FROM workshops")
-	db.Exec("DELETE FROM users")
+	// User accounts are intentionally not touched: they are managed with cmd/createuser.
 
 	return Seed(db)
 }
 
+// Seed populates demo domain records on a fresh database. It never creates user
+// accounts: login credentials are provisioned explicitly with cmd/createuser.
 func Seed(db *gorm.DB) error {
-	var userCount int64
-	db.Model(&users.User{}).Count(&userCount)
-	if userCount > 0 {
+	var workshopCount int64
+	db.Model(&workshops.Workshop{}).Count(&workshopCount)
+	if workshopCount > 0 {
 		return nil // already seeded
 	}
 
 	log.Println("Seeding rich GNAG Zone 5 database records...")
 
-	// 1. Users
-	adminHash, _ := utils.HashPassword("admin123")
-	execHash, _ := utils.HashPassword("exec123")
-
-	initialUsers := []users.User{
-		{
-			Name:         "Kwame Mensah (Administrator)",
-			Email:        "admin@gnagzone5.org",
-			PasswordHash: adminHash,
-			Role:         "Admin",
-			Status:       "Active",
-		},
-		{
-			Name:         "Kofi Boateng (Zonal Executive)",
-			Email:        "executive@gnagzone5.org",
-			PasswordHash: execHash,
-			Role:         "Executive",
-			Status:       "Active",
-		},
-	}
-	if err := db.Create(&initialUsers).Error; err != nil {
-		return err
-	}
-
-	// 2. Workshops
+	// 1. Workshops
 	initialWorkshops := []workshops.Workshop{
 		{
 			ID:             "SHOP-101",

@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { NavLink, Outlet, useLocation } from "react-router-dom";
-import { Activity, Bell, ChevronRight, CircleDollarSign, ClipboardCheck, FileBarChart2, FileText, Grid2X2, Landmark, Menu, ShieldCheck, Users, Wrench, X } from "lucide-react";
+import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { Activity, BadgeCheck, Bell, ChevronRight, CircleDollarSign, ClipboardCheck, FileBarChart2, FileText, Grid2X2, LogOut, Menu, ShieldCheck, Users, Wrench, X } from "lucide-react";
 import { useAssociation } from "../hooks/AssociationProvider";
+import { useAuth } from "../hooks/AuthProvider";
 import { ToastViewport } from "../components/ui";
 
 const navigation = [
@@ -12,9 +13,9 @@ const navigation = [
     { to: "/applications", label: "Applications", icon: ClipboardCheck },
     { to: "/apply", label: "Registration Form", icon: FileText },
     { to: "/workshops", label: "Workshops", icon: Wrench },
+    { to: "/approvals", label: "Approvals", icon: BadgeCheck, chairmanOnly: true },
   ] },
   { title: "Association", items: [
-    { to: "/land", label: "Land & plots", icon: Landmark },
     { to: "/finance", label: "Finance", icon: CircleDollarSign },
     { to: "/next-of-kin", label: "Next of kin", icon: ShieldCheck },
   ] },
@@ -38,27 +39,53 @@ function Brand() {
   </NavLink>;
 }
 
-function Sidebar({ onNavigate, onClose }) {
+function Sidebar({ onNavigate, onClose, user, onLogout, pendingCount = 0 }) {
   return <aside className="flex h-full w-[264px] shrink-0 flex-col bg-[#10251d] text-white">
     <div className="flex h-[76px] items-center justify-between border-b border-white/10 px-5"><Brand /><button onClick={onClose} className="rounded-lg p-2 text-white/60 hover:bg-white/10 lg:hidden" aria-label="Close navigation"><X size={18} /></button></div>
     <nav aria-label="Workspace navigation" className="scrollbar-hidden flex-1 overflow-y-auto px-3 pb-5">
-      {navigation.map((group) => <div key={group.title} className="mb-6"><p className="mb-2 px-3 text-[9px] font-bold uppercase tracking-[.16em] text-emerald-100/45">{group.title}</p><div className="space-y-1">{group.items.map(({ to, label, icon: Icon }) => <NavLink key={to} to={to} onClick={() => { onNavigate?.(); onClose?.(); }} className={({ isActive }) => `flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-medium transition ${isActive ? "bg-white text-[#143326] shadow-sm" : "text-white/70 hover:bg-white/10 hover:text-white"}`}><Icon size={17} strokeWidth={1.8} /><span>{label}</span></NavLink>)}</div></div>)}
+      {navigation.map((group) => <div key={group.title} className="mb-6"><p className="mb-2 px-3 text-[9px] font-bold uppercase tracking-[.16em] text-emerald-100/45">{group.title}</p><div className="space-y-1">{group.items.filter((item) => !item.chairmanOnly || user?.role === "Chairman").map(({ to, label, icon: Icon }) => <NavLink key={to} to={to} onClick={() => { onNavigate?.(); onClose?.(); }} className={({ isActive }) => `flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-medium transition ${isActive ? "bg-white text-[#143326] shadow-sm" : "text-white/70 hover:bg-white/10 hover:text-white"}`}><Icon size={17} strokeWidth={1.8} /><span className="flex-1">{label}</span>{to === "/approvals" && pendingCount > 0 && <span aria-label={`${pendingCount} awaiting approval`} className="rounded-full bg-[#e6b94f] px-2 py-0.5 text-[10px] font-bold text-[#143326]">{pendingCount}</span>}</NavLink>)}</div></div>)}
     </nav>
-    <div className="border-t border-white/10 px-5 py-4"><div className="kente-rule mb-3 h-1 rounded-full opacity-75" /><p className="text-[10px] leading-5 text-emerald-100/70">Connected to GNAG Zone 5 Database</p></div>
+    <div className="border-t border-white/10 px-4 py-4">
+      <div className="kente-rule mb-3 h-1 rounded-full opacity-75" />
+      {user && (
+        <div className="flex items-center justify-between gap-2 rounded-xl bg-white/5 px-3 py-2.5">
+          <div className="min-w-0">
+            <p className="truncate text-xs font-semibold text-white">{user.name}</p>
+            <p className="truncate text-[10px] text-emerald-100/70">{user.role} · {user.email}</p>
+          </div>
+          <button
+            onClick={onLogout}
+            title="Sign out"
+            aria-label="Sign out"
+            className="shrink-0 rounded-lg p-1.5 text-emerald-100/70 transition hover:bg-white/10 hover:text-white"
+          >
+            <LogOut size={15} />
+          </button>
+        </div>
+      )}
+    </div>
   </aside>;
 }
 
 export default function WorkspaceLayout() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const location = useLocation();
-  const { toasts, dismissToast, isConnected, isLoading, refreshData, resetToSampleData } = useAssociation();
-  const title = pageLabels[location.pathname] ?? "Association workspace";
+  const navigate = useNavigate();
+  const { user, logout } = useAuth();
+  const { toasts, dismissToast, isConnected, isLoading, refreshData, resetToSampleData, pendingApprovals } = useAssociation();
+  const pendingCount = pendingApprovals.length;
+  const title = pageLabels[location.pathname] ?? "Association Workspace";
+
+  const handleLogout = async () => {
+    await logout();
+    navigate("/login", { replace: true });
+  };
 
   return <div className="app-shell min-h-screen bg-canvas lg:flex">
-    <div className="hidden lg:fixed lg:inset-y-0 lg:flex"><Sidebar /></div>
+    <div className="hidden lg:fixed lg:inset-y-0 lg:flex"><Sidebar user={user} onLogout={handleLogout} pendingCount={pendingCount} /></div>
     <AnimatePresence>{mobileOpen && <motion.div className="fixed inset-0 z-50 flex lg:hidden" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
       <motion.div className="absolute inset-0 bg-slate-950/45" onClick={() => setMobileOpen(false)} />
-      <motion.div className="relative h-full" initial={{ x: -280 }} animate={{ x: 0 }} exit={{ x: -280 }} transition={{ duration: .2 }}><Sidebar onClose={() => setMobileOpen(false)} /></motion.div>
+      <motion.div className="relative h-full" initial={{ x: -280 }} animate={{ x: 0 }} exit={{ x: -280 }} transition={{ duration: .2 }}><Sidebar onClose={() => setMobileOpen(false)} user={user} onLogout={handleLogout} pendingCount={pendingCount} /></motion.div>
     </motion.div>}</AnimatePresence>
     <div className="min-w-0 flex-1 lg:ml-[264px]">
       <header className="sticky top-0 z-30 flex h-[70px] items-center justify-between border-b border-line bg-white/95 px-4 backdrop-blur sm:px-7">
@@ -82,6 +109,15 @@ export default function WorkspaceLayout() {
           >
             ↻ Sync
           </button>
+          {user && (
+            <button
+              onClick={handleLogout}
+              className="hidden items-center gap-1.5 rounded-lg border border-line bg-white px-2.5 py-1 text-[11px] font-medium text-slate-600 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 sm:inline-flex"
+            >
+              <LogOut size={13} />
+              Sign out
+            </button>
+          )}
         </div>
       </header>
       <main className="mx-auto w-full max-w-[1480px] px-4 pb-12 pt-6 sm:px-7 sm:pt-8 lg:px-9"><Outlet /></main>

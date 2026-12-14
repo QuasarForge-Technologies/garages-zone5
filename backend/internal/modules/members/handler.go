@@ -1,6 +1,7 @@
 package members
 
 import (
+	"context"
 	"errors"
 	"net/http"
 
@@ -49,7 +50,7 @@ func (h *Handler) Create(c *gin.Context) {
 		return
 	}
 
-	data, err := h.service.Create(c.Request.Context(), input)
+	data, err := h.service.Create(c.Request.Context(), input, c.GetString("role"))
 	if err != nil {
 		var appErr *appErrors.AppError
 		if errors.As(err, &appErr) {
@@ -71,7 +72,7 @@ func (h *Handler) Update(c *gin.Context) {
 		return
 	}
 
-	data, err := h.service.Update(c.Request.Context(), id, input)
+	data, err := h.service.Update(c.Request.Context(), id, input, c.GetString("role"))
 	if err != nil {
 		var appErr *appErrors.AppError
 		if errors.As(err, &appErr) {
@@ -98,4 +99,51 @@ func (h *Handler) Delete(c *gin.Context) {
 	}
 
 	response.Success(c, http.StatusOK, "Member deleted successfully", nil)
+}
+
+func (h *Handler) Approve(c *gin.Context) {
+	h.decide(c, h.service.Approve, "Member approved and activated")
+}
+
+func (h *Handler) Return(c *gin.Context) {
+	var input ReturnMemberDTO
+	if err := c.ShouldBindJSON(&input); err != nil {
+		response.BadRequest(c, "A note explaining the correction is required", err.Error())
+		return
+	}
+	data, err := h.service.Return(c.Request.Context(), c.Param("id"), input.Note)
+	if err != nil {
+		var appErr *appErrors.AppError
+		if errors.As(err, &appErr) {
+			response.Error(c, appErr.StatusCode, appErr.Message, nil)
+			return
+		}
+		response.InternalServerError(c, err.Error())
+		return
+	}
+	response.Success(c, http.StatusOK, "Member returned to the secretary", data)
+}
+
+func (h *Handler) Resubmit(c *gin.Context) {
+	h.decide(c, func(ctx context.Context, id string) (*MemberResponseDTO, error) {
+		return h.service.Resubmit(ctx, id)
+	}, "Member resubmitted for approval")
+}
+
+func (h *Handler) Reject(c *gin.Context) {
+	h.decide(c, h.service.Reject, "Member application rejected")
+}
+
+func (h *Handler) decide(c *gin.Context, action func(ctx context.Context, id string) (*MemberResponseDTO, error), message string) {
+	data, err := action(c.Request.Context(), c.Param("id"))
+	if err != nil {
+		var appErr *appErrors.AppError
+		if errors.As(err, &appErr) {
+			response.Error(c, appErr.StatusCode, appErr.Message, nil)
+			return
+		}
+		response.InternalServerError(c, err.Error())
+		return
+	}
+	response.Success(c, http.StatusOK, message, data)
 }

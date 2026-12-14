@@ -1,6 +1,8 @@
 package applications
 
 import (
+	"garages-zone5-backend/internal/middleware"
+
 	"github.com/gin-gonic/gin"
 )
 
@@ -14,8 +16,11 @@ func RegisterRoutes(rg *gin.RouterGroup, handler *Handler, authMiddleware gin.Ha
 		group.Use(authMiddleware)
 	}
 
+	// Only the Chairman decides applications and removes records.
+	chairmanOnly := middleware.RequireRole("Chairman")
+
 	group.GET("", handler.GetAll)
 	group.GET("/:id", handler.GetByID)
-	group.PUT("/:id/review", handler.Review)
-	group.DELETE("/:id", handler.Delete)
+	group.PUT("/:id/review", chairmanOnly, handler.Review)
+	group.DELETE("/:id", chairmanOnly, handler.Delete)
 }

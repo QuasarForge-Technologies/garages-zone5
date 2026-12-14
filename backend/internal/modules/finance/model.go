@@ -12,6 +12,7 @@ type Bill struct {
 	Issued      string    `gorm:"type:varchar(20)" json:"issued"`
 	Due         string    `gorm:"type:varchar(20)" json:"due"`
 	Status      string    `gorm:"type:varchar(50);default:'Pending'" json:"status"` // Pending, Partially paid, Paid, Overdue
+	Version     int       `gorm:"default:0" json:"-"`                               // optimistic lock for concurrent payments
 	CreatedAt   time.Time `json:"created_at"`
 	UpdatedAt   time.Time `json:"updated_at"`
 }

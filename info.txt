@@ -1,3 +1,0 @@
-Name	Email	Role	Password
-Kojo Owusu	officer-5e658e@example.org	Admin	BzMbYkkHliErS3XpZdudqlIg
-Efua Ofori	officer-96c97a@example.org	Admin	Y14mvzDfh3GvNzfnsfHsjJQk

@@ -70,3 +70,31 @@ func (h *Handler) Logout(c *gin.Context) {
 	// Tokens are stateless; the client discards its token. Returning success keeps the contract simple.
 	response.Success(c, http.StatusOK, "Logged out successfully", nil)
 }
+
+// ChangePassword handles PUT /auth/password for the signed-in user.
+func (h *Handler) ChangePassword(c *gin.Context) {
+	val, exists := c.Get("userID")
+	userID, ok := val.(uint)
+	if !exists || !ok {
+		response.Unauthorized(c, "Authentication required")
+		return
+	}
+
+	var input ChangePasswordDTO
+	if err := c.ShouldBindJSON(&input); err != nil {
+		response.BadRequest(c, "Current password and a new password of at least 12 characters are required", nil)
+		return
+	}
+
+	if err := h.service.ChangePassword(c.Request.Context(), userID, input); err != nil {
+		var appErr *appErrors.AppError
+		if errors.As(err, &appErr) {
+			response.Error(c, appErr.StatusCode, appErr.Message, nil)
+			return
+		}
+		response.InternalServerError(c, "failed to change password")
+		return
+	}
+
+	response.Success(c, http.StatusOK, "Password changed", nil)
+}

@@ -19,6 +19,7 @@ var dummyHash, _ = utils.HashPassword("unused-placeholder-password")
 type Service interface {
 	Login(ctx context.Context, input LoginDTO) (*AuthResponseDTO, error)
 	GetProfile(ctx context.Context, userID uint) (*users.UserResponseDTO, error)
+	ChangePassword(ctx context.Context, userID uint, input ChangePasswordDTO) error
 }
 
 type service struct {
@@ -82,4 +83,36 @@ func (s *service) GetProfile(ctx context.Context, userID uint) (*users.UserRespo
 
 	res := users.ToUserResponseDTO(user)
 	return &res, nil
+}
+
+// ChangePassword replaces the signed-in user's password after checking the current one.
+func (s *service) ChangePassword(ctx context.Context, userID uint, input ChangePasswordDTO) error {
+	user, err := s.repo.FindByID(ctx, userID)
+	if err != nil {
+		return err
+	}
+	if user == nil || user.Status != "Active" {
+		return appErrors.NewUnauthorizedError("session is no longer valid")
+	}
+
+	key := "password:" + strings.ToLower(user.Email)
+	if s.limiter.isLocked(key) {
+		return appErrors.NewAppError(http.StatusTooManyRequests,
+			"too many failed attempts; try again in 15 minutes", nil)
+	}
+	if !utils.CheckPasswordHash(input.CurrentPassword, user.PasswordHash) {
+		s.limiter.recordFailure(key)
+		return appErrors.NewBadRequestError("current password is incorrect")
+	}
+	if input.NewPassword == input.CurrentPassword {
+		return appErrors.NewBadRequestError("new password must be different from the current password")
+	}
+
+	hash, err := utils.HashPassword(input.NewPassword)
+	if err != nil {
+		return errors.New("failed to secure new password")
+	}
+	user.PasswordHash = hash
+	s.limiter.reset(key)
+	return s.repo.Update(ctx, user)
 }

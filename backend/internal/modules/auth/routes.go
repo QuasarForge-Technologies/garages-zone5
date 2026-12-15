@@ -16,6 +16,7 @@ func RegisterRoutes(rg *gin.RouterGroup, handler *Handler, authMiddleware gin.Ha
 			protected.Use(authMiddleware)
 			protected.GET("/me", handler.Me)
 			protected.POST("/logout", handler.Logout)
+			protected.PUT("/password", handler.ChangePassword)
 		}
 	}
 }

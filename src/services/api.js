@@ -44,6 +44,7 @@ async function request(endpoint, options = {}) {
 export const api = {
   // Authentication
   login: (email, password) => request("/auth/login", { method: "POST", body: JSON.stringify({ email, password }) }),
+  changePassword: (currentPassword, newPassword) => request("/auth/password", { method: "PUT", body: JSON.stringify({ currentPassword, newPassword }) }),
   getMe: () => request("/auth/me"),
   logout: () => request("/auth/logout", { method: "POST" }),
 

@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 import { useAssociation } from "../hooks/AssociationProvider";
 import { Badge, Button, FormField, inputClass } from "../components/ui";
+import { ContactDetails } from "../components/ContactDetails";
 
 const GHANA_REGIONS = [
   "Ashanti Region",
@@ -443,14 +444,12 @@ export default function MembershipRegistrationPage() {
               />
               <div>
                 <h1 className="text-lg font-bold tracking-wide sm:text-xl text-white">
-                  GHANA NATIONAL ASSOCIATION OF GARAGES <span className="text-[#e6b94f]">(GNAG)</span>
+                  GNAG/GAR-ZONE 5 <span className="text-[#e6b94f]">OFANKOR</span>
                 </h1>
                 <p className="text-xs text-emerald-200/90 font-medium">
                   Official Membership Registration Portal · Zone 5 Ashanti
                 </p>
-                <p className="mt-1 text-[11px] text-emerald-100/70">
-                  National HQ: Suame Magazine, Kumasi · Annex: East-Legon, Accra
-                </p>
+                <ContactDetails className="mt-1 text-[11px] text-emerald-100/70" />
               </div>
             </div>
             <div className="text-right hidden md:block text-[11px] text-emerald-100/80 leading-relaxed border-l border-white/10 pl-5">

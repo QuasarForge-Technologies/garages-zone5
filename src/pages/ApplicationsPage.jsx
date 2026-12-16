@@ -223,7 +223,7 @@ export default function ApplicationsPage() {
                     />
                     <div>
                       <h4 className="text-sm font-bold tracking-wide text-white">
-                        GHANA NATIONAL ASSOCIATION OF GARAGES <span className="text-[#e6b94f]">(GNAG)</span>
+                        GNAG/GAR-ZONE 5 <span className="text-[#e6b94f]">OFANKOR</span>
                       </h4>
                       <p className="text-[11px] text-emerald-200">
                         Official Membership Application Dossier · Zone 5

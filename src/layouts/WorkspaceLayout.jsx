@@ -5,6 +5,7 @@ import { Activity, BadgeCheck, Bell, ChevronRight, CircleDollarSign, ClipboardCh
 import { useAssociation } from "../hooks/AssociationProvider";
 import { useAuth } from "../hooks/AuthProvider";
 import { ToastViewport } from "../components/ui";
+import { ContactDetails } from "../components/ContactDetails";
 
 const navigation = [
   { title: "Workspace", items: [
@@ -121,7 +122,7 @@ export default function WorkspaceLayout() {
         </div>
       </header>
       <main className="mx-auto w-full max-w-[1480px] px-4 pb-12 pt-6 sm:px-7 sm:pt-8 lg:px-9"><Outlet /></main>
-      <footer className="flex items-center justify-between gap-3 border-t border-line px-4 py-4 text-[10px] text-slate-400 sm:px-7 lg:px-9"><span>GNAG/GAR-ZONE 5 OFANKOR · Zone 5 Ghana</span><span className="hidden sm:inline">Data synchronized with backend database server (:8080)</span><div className="kente-rule h-1 w-20 rounded-full" /></footer>
+      <footer className="flex items-center justify-between gap-3 border-t border-line px-4 py-4 text-[10px] text-slate-400 sm:px-7 lg:px-9"><span>GNAG/GAR-ZONE 5 OFANKOR · Zone 5 Ghana</span><ContactDetails className="hidden md:flex" /><span className="hidden sm:inline">Data synchronized with backend database server (:8080)</span><div className="kente-rule h-1 w-20 rounded-full" /></footer>
     </div>
     <ToastViewport toasts={toasts} onDismiss={dismissToast} />
   </div>;

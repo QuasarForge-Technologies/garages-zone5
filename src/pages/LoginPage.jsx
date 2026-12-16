@@ -4,6 +4,7 @@ import { motion } from "framer-motion";
 import { AlertCircle, ArrowRight, Eye, EyeOff, Lock, Mail, ShieldCheck } from "lucide-react";
 import { useAuth } from "../hooks/AuthProvider";
 import { Button, inputClass } from "../components/ui";
+import { ContactDetails } from "../components/ContactDetails";
 
 export default function LoginPage() {
   const { isAuthenticated, isLoading, login } = useAuth();
@@ -75,6 +76,7 @@ export default function LoginPage() {
           <p className="text-[11px] text-emerald-100/60">
             GNAG/GAR-ZONE 5 OFANKOR · Zone 5 Workspace
           </p>
+          <ContactDetails className="mt-2 text-[11px] text-emerald-100/70" />
         </div>
       </div>
 

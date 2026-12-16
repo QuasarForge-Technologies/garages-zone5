@@ -80,7 +80,7 @@ func TestOnlyChairmanCanDeleteMembers(t *testing.T) {
 	}
 }
 
-func TestOnlyChairmanDecidesApplications(t *testing.T) {
+func TestBothOfficersDecideApplications(t *testing.T) {
 	router, db, cfg := SetupTestRouter()
 	sec := TokenFor(t, db, cfg, "app-sec@test.org", "Secretary")
 	chair := TokenFor(t, db, cfg, "app-chair@test.org", "Chairman")
@@ -99,9 +99,10 @@ func TestOnlyChairmanDecidesApplications(t *testing.T) {
 	json.Unmarshal(body, &app)
 
 	review := map[string]any{"status": "Approved", "reason": ""}
-	if code, _ := doJSON(t, router, http.MethodPut, "/api/v1/applications/"+app.Data.ID+"/review", sec, review); code != http.StatusForbidden {
-		t.Fatalf("secretary review: want 403, got %d", code)
+	if code, body := doJSON(t, router, http.MethodPut, "/api/v1/applications/"+app.Data.ID+"/review", sec, review); code != http.StatusOK {
+		t.Fatalf("secretary review: want 200, got %d %s", code, body)
 	}
+	// Re-reviewing as the Chairman still works on the same application.
 	if code, body := doJSON(t, router, http.MethodPut, "/api/v1/applications/"+app.Data.ID+"/review", chair, review); code != http.StatusOK {
 		t.Fatalf("chairman review: %d %s", code, body)
 	}

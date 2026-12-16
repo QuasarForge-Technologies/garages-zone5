@@ -16,11 +16,12 @@ func RegisterRoutes(rg *gin.RouterGroup, handler *Handler, authMiddleware gin.Ha
 		group.Use(authMiddleware)
 	}
 
-	// Only the Chairman decides applications and removes records.
+	// Both officers decide applications; only the Chairman removes records.
+	approverOnly := middleware.RequireRole("Chairman", "Secretary")
 	chairmanOnly := middleware.RequireRole("Chairman")
 
 	group.GET("", handler.GetAll)
 	group.GET("/:id", handler.GetByID)
-	group.PUT("/:id/review", chairmanOnly, handler.Review)
+	group.PUT("/:id/review", approverOnly, handler.Review)
 	group.DELETE("/:id", chairmanOnly, handler.Delete)
 }

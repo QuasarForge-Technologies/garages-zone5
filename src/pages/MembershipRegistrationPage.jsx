@@ -141,7 +141,7 @@ export default function MembershipRegistrationPage() {
     hasNHIA: false,
     nhiaNo: "",
 
-    // Step 3: Next of Kin & Other Contacts (2 additional people)
+    // Step 3: Next of Kin (required) and two optional other contacts
     kinName: "",
     kinRelationship: "Spouse",
     kinPhone: "",
@@ -289,10 +289,6 @@ export default function MembershipRegistrationPage() {
     if (step === 3) {
       if (!formData.kinName.trim() || !formData.kinPhone.trim()) {
         notify("Next of kin required", "Please enter next of kin contact name and telephone.");
-        return false;
-      }
-      if (!formData.ref1Name.trim() || !formData.ref1Phone.trim() || !formData.ref2Name.trim() || !formData.ref2Phone.trim()) {
-        notify("Two additional contacts required", "Please provide names and phone numbers for both additional people.");
         return false;
       }
       return true;
@@ -867,7 +863,7 @@ export default function MembershipRegistrationPage() {
               <div>
                 <h2 className="text-base font-semibold text-ink flex items-center gap-2">
                   <Users size={18} className="text-brand" />
-                  Section 3: Next of Kin &amp; Two Other Contacts
+                  Section 3: Next of Kin &amp; Other Contacts
                 </h2>
                 <p className="mt-1 text-xs text-muted">
                   Provide your designated Next of Kin and two other people (with their photographs and Ghana Card numbers).
@@ -964,10 +960,10 @@ export default function MembershipRegistrationPage() {
               <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-4">
                 <p className="text-xs font-semibold text-slate-800">2. Other Person / Contact 1</p>
                 <div className="grid gap-3 sm:grid-cols-2">
-                  <FormField label="Full Name" hint="(Required)">
+                  <FormField label="Full Name" hint="(Optional)">
                     <input
                       type="text"
-                      required
+                      
                       value={formData.ref1Name}
                       onChange={(e) => updateField("ref1Name", e.target.value)}
                       placeholder="e.g. Kofi Boateng"
@@ -983,10 +979,10 @@ export default function MembershipRegistrationPage() {
                       className={inputClass}
                     />
                   </FormField>
-                  <FormField label="Telephone Number" hint="(Required)">
+                  <FormField label="Telephone Number" hint="(Optional)">
                     <input
                       type="tel"
-                      required
+                      
                       value={formData.ref1Phone}
                       onChange={(e) => updateField("ref1Phone", e.target.value)}
                       placeholder="+233 24 000 0000"
@@ -1046,10 +1042,10 @@ export default function MembershipRegistrationPage() {
               <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-4">
                 <p className="text-xs font-semibold text-slate-800">3. Other Person / Contact 2</p>
                 <div className="grid gap-3 sm:grid-cols-2">
-                  <FormField label="Full Name" hint="(Required)">
+                  <FormField label="Full Name" hint="(Optional)">
                     <input
                       type="text"
-                      required
+                      
                       value={formData.ref2Name}
                       onChange={(e) => updateField("ref2Name", e.target.value)}
                       placeholder="e.g. Ama Serwaa"
@@ -1065,10 +1061,10 @@ export default function MembershipRegistrationPage() {
                       className={inputClass}
                     />
                   </FormField>
-                  <FormField label="Telephone Number" hint="(Required)">
+                  <FormField label="Telephone Number" hint="(Optional)">
                     <input
                       type="tel"
-                      required
+                      
                       value={formData.ref2Phone}
                       onChange={(e) => updateField("ref2Phone", e.target.value)}
                       placeholder="+233 20 000 0000"

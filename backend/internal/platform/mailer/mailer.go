@@ -123,7 +123,7 @@ func (m *resendMailer) SendBillNotification(ctx context.Context, toEmail, member
                 GNAG <span style="color: #e6b94f;">ZONE 5</span>
               </h1>
               <p style="margin: 4px 0 0 0; color: #a7f3d0; font-size: 12px; font-weight: 500;">
-                Ghana National Association of Garages · Zone 5 Association Secretariat
+                GNAG/GAR-ZONE 5 OFANKOR · Zone 5 Association Secretariat
               </p>
             </td>
           </tr>
@@ -185,7 +185,7 @@ func (m *resendMailer) SendBillNotification(ctx context.Context, toEmail, member
           <tr>
             <td style="background-color: #f1f5f9; padding: 18px 30px; text-align: center; border-top: 1px solid #e2e8f0;">
               <p style="margin: 0; font-size: 11px; color: #64748b;">
-                Ghana National Association of Garages (GNAG) · Zone 5 Ghana<br/>
+                GNAG/GAR-ZONE 5 OFANKOR · Zone 5 Ghana<br/>
                 This is an automated notification. For questions, please contact the zonal secretariat.
               </p>
             </td>
@@ -223,7 +223,7 @@ func (m *resendMailer) SendPaymentReceipt(ctx context.Context, toEmail, memberNa
                 GNAG <span style="color: #e6b94f;">ZONE 5</span>
               </h1>
               <p style="margin: 4px 0 0 0; color: #a7f3d0; font-size: 12px; font-weight: 500;">
-                Ghana National Association of Garages · Official Payment Receipt
+                GNAG/GAR-ZONE 5 OFANKOR · Official Payment Receipt
               </p>
             </td>
           </tr>
@@ -293,7 +293,7 @@ func (m *resendMailer) SendPaymentReceipt(ctx context.Context, toEmail, memberNa
           <tr>
             <td style="background-color: #f1f5f9; padding: 18px 30px; text-align: center; border-top: 1px solid #e2e8f0;">
               <p style="margin: 0; font-size: 11px; color: #64748b;">
-                Ghana National Association of Garages (GNAG) · Zone 5 Ghana<br/>
+                GNAG/GAR-ZONE 5 OFANKOR · Zone 5 Ghana<br/>
                 Official Treasury & Revenue Unit · Automated Communication
               </p>
             </td>

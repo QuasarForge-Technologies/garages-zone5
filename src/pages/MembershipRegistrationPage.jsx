@@ -437,7 +437,7 @@ export default function MembershipRegistrationPage() {
           <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
             <div className="flex items-center gap-4">
               <img
-                src="/gnag-zone5-logo.png"
+                src="/gnag-zone5-logo.jpg"
                 alt="GNAG Zone 5"
                 className="h-16 w-16 rounded-full border-2 border-white/20 bg-white object-contain shadow-md shrink-0"
               />
@@ -1501,7 +1501,7 @@ export default function MembershipRegistrationPage() {
                     className="mt-1 h-4 w-4 rounded text-brand focus:ring-brand"
                   />
                   <span className="text-xs font-medium text-amber-950 leading-relaxed">
-                    “I certify that the information provided are true and can be relied on by the Ghana National Association of Garages (GNAG) at any point in time.”
+                    “I certify that the information provided are true and can be relied on by the GNAG/GAR-ZONE 5 OFANKOR at any point in time.”
                   </span>
                 </label>
                 <div className="flex items-center justify-between text-xs text-amber-800 pt-2 border-t border-amber-200/50">
@@ -1521,7 +1521,7 @@ export default function MembershipRegistrationPage() {
                   Section 6: Review & Final Submission
                 </h2>
                 <p className="mt-1 text-xs text-muted">
-                  Verify your registration details before transmitting to the Ghana National Association of Garages Zone 5 Secretariat.
+                  Verify your registration details before transmitting to the GNAG/GAR-ZONE 5 OFANKOR Zone 5 Secretariat.
                 </p>
               </div>
 

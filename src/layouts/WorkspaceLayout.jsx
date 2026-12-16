@@ -34,7 +34,7 @@ pageLabels["/settings"] = "Settings";
 
 function Brand() {
   return <NavLink to="/dashboard" className="flex items-center gap-3" aria-label="GNAG Zone 5 workspace home">
-    <img src="/gnag-zone5-logo.png" alt="" className="h-10 w-10 rounded-full border border-white/20 bg-white object-contain" />
+    <img src="/gnag-zone5-logo.jpg" alt="" className="h-10 w-10 rounded-full border border-white/20 bg-white object-contain" />
     <span className="min-w-0"><span className="block text-sm font-bold tracking-wide text-white">GNAG <span className="text-[#e6b94f]">ZONE 5</span></span><span className="mt-0.5 block text-[10px] text-emerald-100/70">Association workspace</span></span>
   </NavLink>;
 }
@@ -121,7 +121,7 @@ export default function WorkspaceLayout() {
         </div>
       </header>
       <main className="mx-auto w-full max-w-[1480px] px-4 pb-12 pt-6 sm:px-7 sm:pt-8 lg:px-9"><Outlet /></main>
-      <footer className="flex items-center justify-between gap-3 border-t border-line px-4 py-4 text-[10px] text-slate-400 sm:px-7 lg:px-9"><span>National Association of Garages · Zone 5 Ghana</span><span className="hidden sm:inline">Data synchronized with backend database server (:8080)</span><div className="kente-rule h-1 w-20 rounded-full" /></footer>
+      <footer className="flex items-center justify-between gap-3 border-t border-line px-4 py-4 text-[10px] text-slate-400 sm:px-7 lg:px-9"><span>GNAG/GAR-ZONE 5 OFANKOR · Zone 5 Ghana</span><span className="hidden sm:inline">Data synchronized with backend database server (:8080)</span><div className="kente-rule h-1 w-20 rounded-full" /></footer>
     </div>
     <ToastViewport toasts={toasts} onDismiss={dismissToast} />
   </div>;

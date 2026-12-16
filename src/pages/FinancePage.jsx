@@ -1253,8 +1253,8 @@ export default function FinancePage() {
         createPortal(
           <section className="print-receipt mx-auto hidden max-w-xl border-2 border-slate-800 p-10 text-slate-900">
             <div className="border-b-2 border-slate-800 pb-5 text-center">
-              <img src="/gnag-zone5-logo.png" alt="GNAG Zone 5" className="mx-auto mb-3 h-16 w-16 object-contain" />
-              <h1 className="text-xl font-bold">National Association of Garages</h1>
+              <img src="/gnag-zone5-logo.jpg" alt="GNAG Zone 5" className="mx-auto mb-3 h-16 w-16 object-contain" />
+              <h1 className="text-xl font-bold">GNAG/GAR-ZONE 5 OFANKOR</h1>
               <p className="text-sm">Zone 5 · Ghana</p>
             </div>
             <div className="py-5 text-center">

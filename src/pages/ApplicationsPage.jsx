@@ -217,7 +217,7 @@ export default function ApplicationsPage() {
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-3">
                     <img
-                      src="/gnag-zone5-logo.png"
+                      src="/gnag-zone5-logo.jpg"
                       alt="GNAG"
                       className="h-12 w-12 rounded-full border border-white/20 bg-white object-contain"
                     />

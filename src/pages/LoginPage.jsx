@@ -45,7 +45,7 @@ export default function LoginPage() {
 
         <div className="relative z-10 flex items-center gap-3.5">
           <img
-            src="/gnag-zone5-logo.png"
+            src="/gnag-zone5-logo.jpg"
             alt="GNAG Zone 5 Logo"
             className="h-12 w-12 rounded-full border border-white/20 bg-white object-contain p-0.5"
           />
@@ -53,7 +53,7 @@ export default function LoginPage() {
             <p className="text-base font-bold tracking-wide text-white">
               GNAG <span className="text-[#e6b94f]">ZONE 5</span>
             </p>
-            <p className="text-xs text-emerald-100/75">Ghana National Association of Garages</p>
+            <p className="text-xs text-emerald-100/75">GNAG/GAR-ZONE 5 OFANKOR</p>
           </div>
         </div>
 
@@ -73,7 +73,7 @@ export default function LoginPage() {
         <div className="relative z-10">
           <div className="kente-rule mb-3 h-1 w-32 rounded-full opacity-80" />
           <p className="text-[11px] text-emerald-100/60">
-            Ghana National Association of Garages · Zone 5 Workspace
+            GNAG/GAR-ZONE 5 OFANKOR · Zone 5 Workspace
           </p>
         </div>
       </div>
@@ -84,13 +84,13 @@ export default function LoginPage() {
           {/* Mobile Brand Header */}
           <div className="mb-7 flex items-center gap-3 lg:hidden">
             <img
-              src="/gnag-zone5-logo.png"
+              src="/gnag-zone5-logo.jpg"
               alt="GNAG Zone 5 Logo"
               className="h-11 w-11 rounded-full border border-line bg-white object-contain p-0.5"
             />
             <div>
               <p className="text-sm font-bold tracking-wide text-ink">
-                Ghana National Association of Garages (GNAG) <span className="text-brand">ZONE 5(Greater Accra Region)</span>
+                GNAG/GAR-ZONE 5 OFANKOR <span className="text-brand">ZONE 5(Greater Accra Region)</span>
               </p>
               <p className="text-[11px] text-muted">Association Workspace</p>
             </div>

@@ -13,14 +13,16 @@ func RegisterRoutes(rg *gin.RouterGroup, handler *Handler, authMiddleware gin.Ha
 	}
 
 	chairmanOnly := middleware.RequireRole(RoleChairman)
+	// Approving, rejecting and returning member records is open to both officers.
+	approverOnly := middleware.RequireRole(RoleChairman, RoleSecretary)
 
 	group.GET("", handler.GetAll)
 	group.GET("/:id", handler.GetByID)
 	group.POST("", handler.Create)
 	group.PUT("/:id", handler.Update)
 	group.DELETE("/:id", chairmanOnly, handler.Delete)
-	group.POST("/:id/approve", chairmanOnly, handler.Approve)
-	group.POST("/:id/reject", chairmanOnly, handler.Reject)
-	group.POST("/:id/return", chairmanOnly, handler.Return)
+	group.POST("/:id/approve", approverOnly, handler.Approve)
+	group.POST("/:id/reject", approverOnly, handler.Reject)
+	group.POST("/:id/return", approverOnly, handler.Return)
 	group.POST("/:id/resubmit", handler.Resubmit)
 }

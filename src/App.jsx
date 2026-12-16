@@ -35,9 +35,9 @@ function ProtectedRoute({ children }) {
   return children;
 }
 
-function ChairmanRoute({ children }) {
+function ApproverRoute({ children }) {
   const { user } = useAuth();
-  if (user?.role !== "Chairman") {
+  if (!["Chairman", "Secretary"].includes(user?.role)) {
     return <Navigate to="/dashboard" replace />;
   }
   return children;
@@ -57,7 +57,7 @@ export default function App() {
       <Route path="/finance" element={<FinancePage />} />
       <Route path="/next-of-kin" element={<NextOfKinPage />} />
       <Route path="/reports" element={<ReportsPage />} />
-      <Route path="/approvals" element={<ChairmanRoute><ApprovalsPage /></ChairmanRoute>} />
+      <Route path="/approvals" element={<ApproverRoute><ApprovalsPage /></ApproverRoute>} />
       <Route path="/activity" element={<ActivityPage />} />
       <Route path="/settings" element={<SettingsPage />} />
       <Route path="*" element={<Navigate to="/dashboard" replace />} />

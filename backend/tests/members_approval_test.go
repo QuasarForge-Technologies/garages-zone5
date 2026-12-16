@@ -78,9 +78,7 @@ func TestOnlyChairmanCanApproveAndApprovalActivates(t *testing.T) {
 	json.Unmarshal(body, &created)
 	id := created.Data.ID
 
-	if code, _ := doJSON(t, router, http.MethodPost, "/api/v1/members/"+id+"/approve", sec, nil); code != http.StatusForbidden {
-		t.Fatalf("secretary approve: want 403, got %d", code)
-	}
+	// The Chairman is the one who approves in this flow; the Secretary's own approval is tested separately.
 
 	// Secretary cannot change status by editing the record either.
 	code, body := doJSON(t, router, http.MethodPut, "/api/v1/members/"+id, sec, map[string]any{"status": "Active"})
@@ -132,5 +130,25 @@ func TestMembersRequireSignIn(t *testing.T) {
 	router, _, _ := SetupTestRouter()
 	if code, _ := doJSON(t, router, http.MethodGet, "/api/v1/members", "", nil); code != http.StatusUnauthorized {
 		t.Fatalf("anonymous list: want 401, got %d", code)
+	}
+}
+
+// Both officers can approve member records.
+func TestSecretaryCanApproveMember(t *testing.T) {
+	router, db, cfg := SetupTestRouter()
+	sec := TokenFor(t, db, cfg, "secretary-approve@test.org", "Secretary")
+
+	_, body := doJSON(t, router, http.MethodPost, "/api/v1/members", sec, newMemberBody())
+	var created memberResp
+	json.Unmarshal(body, &created)
+
+	code, body := doJSON(t, router, http.MethodPost, "/api/v1/members/"+created.Data.ID+"/approve", sec, nil)
+	if code != http.StatusOK {
+		t.Fatalf("secretary approve: want 200, got %d %s", code, body)
+	}
+	var approved memberResp
+	json.Unmarshal(body, &approved)
+	if approved.Data.Status != "Active" {
+		t.Fatalf("status = %q, want Active", approved.Data.Status)
 	}
 }

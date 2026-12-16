@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Check, RotateCcw, X } from "lucide-react";
 import { useAssociation, getWorkshopName } from "../hooks/AssociationProvider";
+import { useAuth } from "../hooks/AuthProvider";
 import { Badge, Button, ConfirmDialog, DataTable, Dialog, EmptyState, FormField, inputClass, Notice, Panel } from "../components/ui";
 import { dateLabel, daysSince } from "../utils/format";
 import { PageHeading } from "./DashboardPage";
@@ -8,6 +9,8 @@ import { PageHeading } from "./DashboardPage";
 const LONG_WAIT_DAYS = 3;
 
 export default function ApprovalsPage() {
+  const { user } = useAuth();
+  const isChairman = user?.role === "Chairman";
   const { pendingApprovals, returnedMembers, pendingPlotRequests, members, workshops, approveMember, rejectMember, returnMember, approvePlot, rejectPlot } = useAssociation();
   const [rejecting, setRejecting] = useState(null);
   const [returning, setReturning] = useState(null);
@@ -106,7 +109,7 @@ export default function ApprovalsPage() {
         )}
       </Panel>
 
-      {pendingPlotRequests.length > 0 && (
+      {isChairman && pendingPlotRequests.length > 0 && (
         <div className="mt-5">
           <Panel title="Land requests" description="Allocations and owned-status changes requested by the secretariat.">
             <DataTable

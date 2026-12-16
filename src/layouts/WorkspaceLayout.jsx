@@ -13,7 +13,7 @@ const navigation = [
     { to: "/applications", label: "Applications", icon: ClipboardCheck },
     { to: "/apply", label: "Registration Form", icon: FileText },
     { to: "/workshops", label: "Workshops", icon: Wrench },
-    { to: "/approvals", label: "Approvals", icon: BadgeCheck, chairmanOnly: true },
+    { to: "/approvals", label: "Approvals", icon: BadgeCheck, approverOnly: true },
   ] },
   { title: "Association", items: [
     { to: "/finance", label: "Finance", icon: CircleDollarSign },
@@ -43,7 +43,7 @@ function Sidebar({ onNavigate, onClose, user, onLogout, pendingCount = 0 }) {
   return <aside className="flex h-full w-[264px] shrink-0 flex-col bg-[#10251d] text-white">
     <div className="flex h-[76px] items-center justify-between border-b border-white/10 px-5"><Brand /><button onClick={onClose} className="rounded-lg p-2 text-white/60 hover:bg-white/10 lg:hidden" aria-label="Close navigation"><X size={18} /></button></div>
     <nav aria-label="Workspace navigation" className="scrollbar-hidden flex-1 overflow-y-auto px-3 pb-5">
-      {navigation.map((group) => <div key={group.title} className="mb-6"><p className="mb-2 px-3 text-[9px] font-bold uppercase tracking-[.16em] text-emerald-100/45">{group.title}</p><div className="space-y-1">{group.items.filter((item) => !item.chairmanOnly || user?.role === "Chairman").map(({ to, label, icon: Icon }) => <NavLink key={to} to={to} onClick={() => { onNavigate?.(); onClose?.(); }} className={({ isActive }) => `flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-medium transition ${isActive ? "bg-white text-[#143326] shadow-sm" : "text-white/70 hover:bg-white/10 hover:text-white"}`}><Icon size={17} strokeWidth={1.8} /><span className="flex-1">{label}</span>{to === "/approvals" && pendingCount > 0 && <span aria-label={`${pendingCount} awaiting approval`} className="rounded-full bg-[#e6b94f] px-2 py-0.5 text-[10px] font-bold text-[#143326]">{pendingCount}</span>}</NavLink>)}</div></div>)}
+      {navigation.map((group) => <div key={group.title} className="mb-6"><p className="mb-2 px-3 text-[9px] font-bold uppercase tracking-[.16em] text-emerald-100/45">{group.title}</p><div className="space-y-1">{group.items.filter((item) => (!item.chairmanOnly || user?.role === "Chairman") && (!item.approverOnly || ["Chairman", "Secretary"].includes(user?.role))).map(({ to, label, icon: Icon }) => <NavLink key={to} to={to} onClick={() => { onNavigate?.(); onClose?.(); }} className={({ isActive }) => `flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-medium transition ${isActive ? "bg-white text-[#143326] shadow-sm" : "text-white/70 hover:bg-white/10 hover:text-white"}`}><Icon size={17} strokeWidth={1.8} /><span className="flex-1">{label}</span>{to === "/approvals" && pendingCount > 0 && <span aria-label={`${pendingCount} awaiting approval`} className="rounded-full bg-[#e6b94f] px-2 py-0.5 text-[10px] font-bold text-[#143326]">{pendingCount}</span>}</NavLink>)}</div></div>)}
     </nav>
     <div className="border-t border-white/10 px-4 py-4">
       <div className="kente-rule mb-3 h-1 rounded-full opacity-75" />

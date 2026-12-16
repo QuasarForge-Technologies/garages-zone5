@@ -32,8 +32,10 @@ func TestChairmanReturnsMemberThenSecretaryResubmits(t *testing.T) {
 	chair := TokenFor(t, db, cfg, "ret-chair@test.org", "Chairman")
 	m := addMember(t, router, sec)
 
-	if code, _ := doJSON(t, router, http.MethodPost, "/api/v1/members/"+m.Data.ID+"/return", sec, map[string]any{"note": "phone number is wrong"}); code != http.StatusForbidden {
-		t.Fatalf("secretary return: want 403, got %d", code)
+	// Both officers can return a record; checked on a separate member so the flow below stays intact.
+	other := addMember(t, router, sec)
+	if code, _ := doJSON(t, router, http.MethodPost, "/api/v1/members/"+other.Data.ID+"/return", sec, map[string]any{"note": "phone number is wrong"}); code != http.StatusOK {
+		t.Fatalf("secretary return: want 200, got %d", code)
 	}
 	if code, _ := doJSON(t, router, http.MethodPost, "/api/v1/members/"+m.Data.ID+"/return", chair, map[string]any{"note": "x"}); code != http.StatusBadRequest {
 		t.Fatalf("note too short should be rejected, got %d", code)

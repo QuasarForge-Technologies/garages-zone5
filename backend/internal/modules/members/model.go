@@ -33,7 +33,8 @@ const (
 	StatusRejected         = "Rejected"
 	StatusCorrection       = "Correction requested"
 
-	RoleChairman = "Chairman"
+	RoleChairman  = "Chairman"
+	RoleSecretary = "Secretary"
 )
 
 // Membership categories. Stored values match the registration form.

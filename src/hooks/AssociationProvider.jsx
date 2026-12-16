@@ -101,7 +101,7 @@ export function AssociationProvider({ children }) {
   const pendingApprovals = useMemo(() => data.members.filter((member) => member.status === "Awaiting approval"), [data.members]);
   const pendingPlotRequests = useMemo(() => data.plots.filter((plot) => plot.pendingAction), [data.plots]);
   const returnedMembers = useMemo(() => data.members.filter((member) => member.status === "Correction requested"), [data.members]);
-  const isChairman = user?.role === "Chairman";
+  const isChairman = ["Chairman", "Secretary"].includes(user?.role);
   const lastPendingCount = useRef(0);
   useEffect(() => {
     if (!isChairman) return;

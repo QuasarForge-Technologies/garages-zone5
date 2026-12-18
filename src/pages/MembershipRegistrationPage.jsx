@@ -452,11 +452,6 @@ export default function MembershipRegistrationPage() {
                 <ContactDetails className="mt-1 text-[11px] text-emerald-100/70" />
               </div>
             </div>
-            <div className="text-right hidden md:block text-[11px] text-emerald-100/80 leading-relaxed border-l border-white/10 pl-5">
-              <p>Email: garagesassociation@yahoo.com</p>
-              <p>Tel: +233 (0) 55 410 4423 / 024 314 1414</p>
-              <p>Bank: GCB Bank (Accra North Branch)</p>
-            </div>
           </div>
         </div>
 

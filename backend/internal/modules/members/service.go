@@ -53,10 +53,10 @@ func (s *service) GetByID(ctx context.Context, id string) (*MemberResponseDTO, e
 }
 
 func (s *service) Create(ctx context.Context, input CreateMemberDTO, actorRole string) (*MemberResponseDTO, error) {
+	// Membership IDs read GNAG/GAR-Z5-NNNN; the first member is GNAG/GAR-Z5-0000.
 	count, _ := s.repo.Count(ctx)
-	year := time.Now().Year()
-	serial := count + 1
-	memberNo := fmt.Sprintf("GNAG-Z5-%d-%04d", year, serial)
+	serial := count
+	memberNo := fmt.Sprintf("GNAG/GAR-Z5-%04d", serial)
 
 	// ensure unique memberNo
 	for {
@@ -65,7 +65,7 @@ func (s *service) Create(ctx context.Context, input CreateMemberDTO, actorRole s
 			break
 		}
 		serial++
-		memberNo = fmt.Sprintf("GNAG-Z5-%d-%04d", year, serial)
+		memberNo = fmt.Sprintf("GNAG/GAR-Z5-%04d", serial)
 	}
 
 	id := fmt.Sprintf("MEM-%d%03d", time.Now().Unix()%100000, rand.Intn(1000))

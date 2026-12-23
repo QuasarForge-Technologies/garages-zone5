@@ -287,6 +287,10 @@ func isAppError(err error) bool {
 
 // RecordMemberPayment applies one payment to a member's cumulative balance, oldest bill first.
 func (s *service) RecordMemberPayment(ctx context.Context, input RecordMemberPaymentDTO) (*MemberPaymentResultDTO, error) {
+	// Bills without a linked member can only be paid one by one, by bill ID.
+	if strings.TrimSpace(input.MemberID) == "" {
+		return nil, appErrors.NewBadRequestError("choose a registered member to pay their balance")
+	}
 	amount := roundMoney(input.Amount)
 	if amount <= 0 {
 		return nil, appErrors.NewBadRequestError("payment amount must be greater than 0")

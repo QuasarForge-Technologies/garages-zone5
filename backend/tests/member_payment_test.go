@@ -70,3 +70,36 @@ func TestMemberPaymentSpreadsAcrossBillsOldestFirst(t *testing.T) {
 		t.Fatalf("overpayment: want 400, got %d", code)
 	}
 }
+
+// A bill can be raised for a name alone; it is paid by bill ID, never through a member balance.
+func TestBillWithoutMemberIsPaidByBillOnly(t *testing.T) {
+	router, db, cfg := SetupTestRouter()
+	chair := TokenFor(t, db, cfg, "nomember-chair@test.org", "Chairman")
+
+	code, body := doJSON(t, router, http.MethodPost, "/api/v1/finance/bills", chair, map[string]any{
+		"memberName": "Kwesi Walk-in", "description": "Stall levy", "amount": 40.0, "due": "2026-12-31",
+	})
+	if code != http.StatusCreated {
+		t.Fatalf("create bill without member: %d %s", code, body)
+	}
+	var resp struct {
+		Data struct {
+			ID string `json:"id"`
+		} `json:"data"`
+	}
+	json.Unmarshal(body, &resp)
+
+	// Member-level payment needs a registered member.
+	if code, _ := doJSON(t, router, http.MethodPost, "/api/v1/finance/payments/member", chair, map[string]any{
+		"memberId": "", "amount": 10.0, "method": "Cash",
+	}); code != http.StatusBadRequest {
+		t.Fatalf("member payment without member: want 400, got %d", code)
+	}
+
+	// Bill-level payment works.
+	if code, body := doJSON(t, router, http.MethodPost, "/api/v1/finance/payments", chair, map[string]any{
+		"billId": resp.Data.ID, "amount": 40.0, "method": "Cash",
+	}); code != http.StatusCreated {
+		t.Fatalf("bill payment: %d %s", code, body)
+	}
+}

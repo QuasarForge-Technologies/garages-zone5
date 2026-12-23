@@ -13,7 +13,7 @@ type BillDTO struct {
 }
 
 type CreateBillDTO struct {
-	MemberID    string  `json:"memberId" binding:"required"`
+	MemberID    string  `json:"memberId"`
 	MemberName  string  `json:"memberName" binding:"required"`
 	Description string  `json:"description" binding:"required"`
 	Amount      float64 `json:"amount" binding:"required,gt=0"`
@@ -23,7 +23,7 @@ type CreateBillDTO struct {
 }
 
 type CreateBatchItemDTO struct {
-	MemberID    string  `json:"memberId" binding:"required"`
+	MemberID    string  `json:"memberId"`
 	MemberName  string  `json:"memberName" binding:"required"`
 	Amount      float64 `json:"amount" binding:"required,gt=0"`
 	MemberEmail string  `json:"memberEmail"`

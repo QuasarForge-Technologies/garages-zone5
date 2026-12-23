@@ -49,7 +49,7 @@ export default function FinancePage() {
 
   // Bill creation form mode and state
   const [billMode, setBillMode] = useState("multi"); // "multi" | "single"
-  const [billMemberId, setBillMemberId] = useState("");
+  const [billPayerName, setBillPayerName] = useState("");
   const [billEmail, setBillEmail] = useState("");
   const [billPhone, setBillPhone] = useState("");
   const [billCategory, setBillCategory] = useState(BILL_CATEGORIES[0]);
@@ -83,14 +83,6 @@ export default function FinancePage() {
   const { outstanding, collected } = billTotals(visibleBills);
 
   // Sync bill dialog member selection (single mode)
-  const handleBillMemberChange = (memberId) => {
-    setBillMemberId(memberId);
-    const m = members.find((item) => item.id === memberId);
-    if (m) {
-      setBillEmail(m.email || "");
-      setBillPhone(m.phone || "");
-    }
-  };
 
   // Sync payment dialog bill selection
   // A member's cumulative balance: everything still owed across all their open bills.
@@ -109,10 +101,9 @@ export default function FinancePage() {
   };
 
   const openBillDialog = () => {
-    const firstMember = members[0];
-    setBillMemberId(firstMember?.id || "");
-    setBillEmail(firstMember?.email || "");
-    setBillPhone(firstMember?.phone || "");
+    setBillPayerName("");
+    setBillEmail("");
+    setBillPhone("");
     setBillCategory(BILL_CATEGORIES[0]);
     setSelectedCategories(new Set([BILL_CATEGORIES[0]]));
     setCategoryAmounts(Object.fromEntries(BILL_CATEGORIES.map((c) => [c, 150])));
@@ -285,11 +276,13 @@ export default function FinancePage() {
 
     if (billMode === "single") {
       const form = new FormData(event.currentTarget);
-      const member = members.find((item) => item.id === (billMemberId || form.get("memberId")));
-      if (!member) {
-        notify("Member required", "Please select a member.");
+      // Bills are raised for a name; no member record is needed.
+      const payerName = String(form.get("payerName") || billPayerName).trim();
+      if (!payerName) {
+        notify("Name required", "Please enter the name the bill is for.");
         return;
       }
+      const member = { id: "", name: payerName };
       const customDescription = billDescription.trim();
       const targetEmail = String(form.get("memberEmail") || billEmail).trim();
       const targetPhone = String(form.get("memberPhone") || billPhone).trim();
@@ -503,8 +496,6 @@ export default function FinancePage() {
           <>
             <Button
               variant="secondary"
-              disabled={!members.length}
-              title={!members.length ? "Register a member before creating a bill" : undefined}
               onClick={openBillDialog}
             >
               <FilePlus2 size={15} />
@@ -957,23 +948,15 @@ export default function FinancePage() {
             ) : (
               /* Single Member Mode */
               <div className="space-y-4">
-                <FormField label="Member" hint="(Required)">
-                  <select
-                    name="memberId"
-                    value={billMemberId}
-                    onChange={(e) => handleBillMemberChange(e.target.value)}
+                <FormField label="Name on the bill" hint="(Required)">
+                  <input
+                    name="payerName"
+                    value={billPayerName}
+                    onChange={(e) => setBillPayerName(e.target.value)}
                     required
+                    placeholder="e.g. Kwesi Mensah"
                     className={inputClass}
-                  >
-                    <option value="" disabled>
-                      Select a member
-                    </option>
-                    {members.map((member) => (
-                      <option key={member.id} value={member.id}>
-                        {member.name} · {member.memberNo}
-                      </option>
-                    ))}
-                  </select>
+                  />
                 </FormField>
 
                 {/* Email & Phone input box */}
@@ -991,14 +974,13 @@ export default function FinancePage() {
                     The member will receive a formal invoice notice with payment instructions at this email address.
                   </p>
                   <div className="grid gap-3 sm:grid-cols-2">
-                    <FormField label="Member Email Address" hint="(Recipient)">
+                    <FormField label="Email Address" hint="(Optional, for the invoice)">
                       <input
                         type="email"
                         name="memberEmail"
                         value={billEmail}
                         onChange={(e) => setBillEmail(e.target.value)}
                         placeholder="e.g. member@gmail.com"
-                        required
                         className={inputClass}
                       />
                     </FormField>

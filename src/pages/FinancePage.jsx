@@ -1520,6 +1520,21 @@ export default function FinancePage() {
                       : current;
                     return (
                       <>
+                        <div className="space-y-1 border-y border-slate-200 py-3 text-xs">
+                          <p className="font-bold uppercase tracking-wider">Bills for this member</p>
+                          {bills
+                            .filter((bill) => bill.memberId === printPayment.memberId)
+                            .map((bill) => (
+                              <div key={bill.id} className="flex justify-between gap-3">
+                                <span className="min-w-0 truncate">
+                                  {bill.description} <span className="text-slate-500">· due {dateLabel(bill.due)}</span>
+                                </span>
+                                <span className="shrink-0">
+                                  {currency(bill.amount)} · paid {currency(bill.paid)} · <strong>owes {currency(billBalance(bill))}</strong>
+                                </span>
+                              </div>
+                            ))}
+                        </div>
                         <div className="flex justify-between">
                           <span>Total to pay (all bills)</span>
                           <strong>{currency(t.billed)}</strong>

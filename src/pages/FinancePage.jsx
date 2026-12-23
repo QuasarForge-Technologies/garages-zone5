@@ -1465,6 +1465,64 @@ export default function FinancePage() {
                   <div className="flex justify-between text-base"><span>Cumulative balance owed</span><strong>{currency(totals.outstanding)}</strong></div>
                 </div>
 
+                <div className="mt-6">
+                  <p className="mb-2 text-xs font-bold uppercase tracking-wider">
+                    {forAll ? "Bills for each member" : "Bills for this member"}
+                  </p>
+                  {(() => {
+                    const billRow = (bill) => (
+                      <tr key={bill.id} className="border-b border-slate-200">
+                        <td className="py-1.5">{bill.description}</td>
+                        <td className="py-1.5">{dateLabel(bill.due)}</td>
+                        <td className="py-1.5 text-right">{currency(bill.amount)}</td>
+                        <td className="py-1.5 text-right">{currency(bill.paid)}</td>
+                        <td className="py-1.5 text-right font-semibold">{currency(billBalance(bill))}</td>
+                      </tr>
+                    );
+                    const head = (
+                      <thead>
+                        <tr className="border-b border-slate-800 text-left">
+                          <th className="py-1.5">Bill</th>
+                          <th className="py-1.5">Due</th>
+                          <th className="py-1.5 text-right">Amount</th>
+                          <th className="py-1.5 text-right">Paid</th>
+                          <th className="py-1.5 text-right">Owes</th>
+                        </tr>
+                      </thead>
+                    );
+                    if (!forAll) {
+                      return statementBills.length === 0 ? (
+                        <p className="text-xs text-slate-500">No bills recorded.</p>
+                      ) : (
+                        <table className="w-full border-collapse text-xs">
+                          {head}
+                          <tbody>{statementBills.map(billRow)}</tbody>
+                        </table>
+                      );
+                    }
+                    const groups = new Map();
+                    for (const bill of statementBills) {
+                      const key = memberKeyOf(bill);
+                      if (!groups.has(key)) groups.set(key, []);
+                      groups.get(key).push(bill);
+                    }
+                    return [...groups.entries()].map(([key, list]) => {
+                      const m = members.find((item) => item.id === list[0].memberId);
+                      return (
+                        <div key={key} className="mb-4">
+                          <p className="mb-1 text-xs font-semibold">
+                            {m?.name ?? list[0].memberName ?? "Member"} {m?.memberNo ? `· ${m.memberNo}` : ""}
+                          </p>
+                          <table className="w-full border-collapse text-xs">
+                            {head}
+                            <tbody>{list.map(billRow)}</tbody>
+                          </table>
+                        </div>
+                      );
+                    });
+                  })()}
+                </div>
+
                 {!forAll && statementPayments.length > 0 && (
                   <div className="mt-6">
                     <p className="mb-2 text-xs font-bold uppercase tracking-wider">Payments received</p>

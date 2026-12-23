@@ -49,6 +49,7 @@ export default function FinancePage() {
 
   // Bill creation form mode and state
   const [billMode, setBillMode] = useState("multi"); // "multi" | "single"
+  const [billMemberId, setBillMemberId] = useState("");
   const [billPayerName, setBillPayerName] = useState("");
   const [billEmail, setBillEmail] = useState("");
   const [billPhone, setBillPhone] = useState("");
@@ -100,7 +101,17 @@ export default function FinancePage() {
     }
   };
 
+  // Choosing a registered member fills in their name and contact details; typing a name instead makes a bill with no member.
+  const handleBillMemberChange = (memberId) => {
+    setBillMemberId(memberId);
+    const m = members.find((item) => item.id === memberId);
+    setBillPayerName(m?.name || "");
+    setBillEmail(m?.email || "");
+    setBillPhone(m?.phone || "");
+  };
+
   const openBillDialog = () => {
+    setBillMemberId("");
     setBillPayerName("");
     setBillEmail("");
     setBillPhone("");
@@ -276,13 +287,13 @@ export default function FinancePage() {
 
     if (billMode === "single") {
       const form = new FormData(event.currentTarget);
-      // Bills are raised for a name; no member record is needed.
+      // A registered member (if chosen) links the bill; otherwise the bill is raised for the typed name.
       const payerName = String(form.get("payerName") || billPayerName).trim();
       if (!payerName) {
-        notify("Name required", "Please enter the name the bill is for.");
+        notify("Name required", "Choose a member or type a name.");
         return;
       }
-      const member = { id: "", name: payerName };
+      const member = { id: billMemberId, name: payerName };
       const customDescription = billDescription.trim();
       const targetEmail = String(form.get("memberEmail") || billEmail).trim();
       const targetPhone = String(form.get("memberPhone") || billPhone).trim();
@@ -948,11 +959,29 @@ export default function FinancePage() {
             ) : (
               /* Single Member Mode */
               <div className="space-y-4">
-                <FormField label="Name on the bill" hint="(Required)">
+                <FormField label="Existing member" hint="(Optional)">
+                  <select
+                    value={billMemberId}
+                    onChange={(e) => handleBillMemberChange(e.target.value)}
+                    className={inputClass}
+                  >
+                    <option value="">Not a registered member</option>
+                    {members.map((member) => (
+                      <option key={member.id} value={member.id}>
+                        {member.name} · {member.memberNo}
+                      </option>
+                    ))}
+                  </select>
+                </FormField>
+
+                <FormField label="Name on the bill" hint="(Required; filled in when you choose a member)">
                   <input
                     name="payerName"
                     value={billPayerName}
-                    onChange={(e) => setBillPayerName(e.target.value)}
+                    onChange={(e) => {
+                      setBillPayerName(e.target.value);
+                      setBillMemberId("");
+                    }}
                     required
                     placeholder="e.g. Kwesi Mensah"
                     className={inputClass}

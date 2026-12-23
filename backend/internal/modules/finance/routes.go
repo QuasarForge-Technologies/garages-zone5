@@ -21,6 +21,7 @@ func RegisterRoutes(rg *gin.RouterGroup, handler *Handler, authMiddleware gin.Ha
 	// Payments
 	group.GET("/payments", handler.GetAllPayments)
 	group.POST("/payments", handler.RecordPayment)
+	group.POST("/payments/member", handler.RecordMemberPayment)
 
 	// Overview
 	group.GET("/summary", handler.GetSummary)

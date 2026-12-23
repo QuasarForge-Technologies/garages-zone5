@@ -22,6 +22,7 @@ type Service interface {
 
 	GetAllPayments(ctx context.Context) ([]PaymentDTO, error)
 	RecordPayment(ctx context.Context, input RecordPaymentDTO) (*PaymentDTO, error)
+	RecordMemberPayment(ctx context.Context, input RecordMemberPaymentDTO) (*MemberPaymentResultDTO, error)
 	GetFinanceSummary(ctx context.Context) (*FinanceSummaryDTO, error)
 }
 
@@ -243,52 +244,8 @@ func (s *service) RecordPayment(ctx context.Context, input RecordPaymentDTO) (*P
 		return nil, err
 	}
 
-	// Send payment receipt email asynchronously
-	if s.mailer != nil && s.memberService != nil && bill.MemberID != "" {
-		memberID := bill.MemberID
-		receiptNo := payment.ReceiptNo
-		billDesc := bill.Description
-		payAmount := payment.Amount
-		remBalance := roundMoney(bill.Amount - bill.Paid)
-		payDate := payment.Date
-		payMethod := payment.Method
-		billStat := bill.Status
-		customEmail := strings.TrimSpace(input.MemberEmail)
-		customPhone := strings.TrimSpace(input.MemberPhone)
-
-		go func() {
-			bgCtx := context.Background()
-			member, err := s.memberService.GetByID(bgCtx, memberID)
-			if err != nil || member == nil {
-				log.Printf("[Email] Could not load member '%s' for payment receipt: %v", memberID, err)
-				return
-			}
-
-			// If the user provided/confirmed member email or phone during payment recording, update member record
-			if customEmail != "" && (member.Email != customEmail || (customPhone != "" && member.Phone != customPhone)) {
-				up := members.UpdateMemberDTO{Email: customEmail}
-				if customPhone != "" {
-					up.Phone = customPhone
-				}
-				if _, err := s.memberService.Update(bgCtx, memberID, up, ""); err != nil {
-					log.Printf("[Email] Warning: could not update member contact info: %v", err)
-				}
-			}
-
-			targetEmail := customEmail
-			if targetEmail == "" {
-				targetEmail = member.Email
-			}
-			if targetEmail == "" {
-				log.Printf("[Email] Member %s (%s) has no email on file; skipping payment receipt email", member.Name, member.MemberNo)
-				return
-			}
-
-			if err := s.mailer.SendPaymentReceipt(bgCtx, targetEmail, member.Name, member.MemberNo, receiptNo, billDesc, payAmount, remBalance, payDate, payMethod, billStat); err != nil {
-				log.Printf("[Email] Failed to send payment receipt to %s: %v", targetEmail, err)
-			}
-		}()
-	}
+	s.sendReceiptAsync(bill.MemberID, strings.TrimSpace(input.MemberEmail), strings.TrimSpace(input.MemberPhone),
+		payment.ReceiptNo, bill.Description, payment.Amount, roundMoney(bill.Amount-bill.Paid), payment.Date, payment.Method, bill.Status)
 
 	dto := ToPaymentDTO(payment)
 	return &dto, nil
@@ -326,4 +283,77 @@ func (s *service) GetFinanceSummary(ctx context.Context) (*FinanceSummaryDTO, er
 func isAppError(err error) bool {
 	var appErr *appErrors.AppError
 	return errors.As(err, &appErr)
+}
+
+// RecordMemberPayment applies one payment to a member's cumulative balance, oldest bill first.
+func (s *service) RecordMemberPayment(ctx context.Context, input RecordMemberPaymentDTO) (*MemberPaymentResultDTO, error) {
+	amount := roundMoney(input.Amount)
+	if amount <= 0 {
+		return nil, appErrors.NewBadRequestError("payment amount must be greater than 0")
+	}
+
+	var (
+		payments  []Payment
+		remaining float64
+		err       error
+	)
+	for attempt := 0; attempt < 3; attempt++ {
+		payments, remaining, err = s.repo.RecordMemberPaymentTx(ctx, input.MemberID, amount, input.Method, today())
+		if err == nil || isAppError(err) {
+			break
+		}
+	}
+	if err != nil {
+		return nil, err
+	}
+
+	// One receipt email for the whole payment, quoting the first receipt number and the balance left.
+	status := "Partially paid"
+	if remaining <= 0 {
+		status = "Paid"
+	}
+	first := payments[0]
+	s.sendReceiptAsync(input.MemberID, strings.TrimSpace(input.MemberEmail), strings.TrimSpace(input.MemberPhone),
+		first.ReceiptNo, fmt.Sprintf("Cumulative balance across %d bill(s)", len(payments)), amount, remaining, first.Date, first.Method, status)
+
+	return &MemberPaymentResultDTO{Payments: ToPaymentDTOList(payments), Outstanding: remaining}, nil
+}
+
+// sendReceiptAsync emails a payment receipt in the background. Failures are logged, not returned.
+func (s *service) sendReceiptAsync(memberID, customEmail, customPhone, receiptNo, billDesc string, payAmount, remBalance float64, payDate, payMethod, billStat string) {
+	if s.mailer == nil || s.memberService == nil || memberID == "" {
+		return
+	}
+	go func() {
+		bgCtx := context.Background()
+		member, err := s.memberService.GetByID(bgCtx, memberID)
+		if err != nil || member == nil {
+			log.Printf("[Email] Could not load member '%s' for payment receipt: %v", memberID, err)
+			return
+		}
+
+		// If the user provided/confirmed member email or phone during payment recording, update member record
+		if customEmail != "" && (member.Email != customEmail || (customPhone != "" && member.Phone != customPhone)) {
+			up := members.UpdateMemberDTO{Email: customEmail}
+			if customPhone != "" {
+				up.Phone = customPhone
+			}
+			if _, err := s.memberService.Update(bgCtx, memberID, up, ""); err != nil {
+				log.Printf("[Email] Warning: could not update member contact info: %v", err)
+			}
+		}
+
+		targetEmail := customEmail
+		if targetEmail == "" {
+			targetEmail = member.Email
+		}
+		if targetEmail == "" {
+			log.Printf("[Email] Member %s (%s) has no email on file; skipping payment receipt email", member.Name, member.MemberNo)
+			return
+		}
+
+		if err := s.mailer.SendPaymentReceipt(bgCtx, targetEmail, member.Name, member.MemberNo, receiptNo, billDesc, payAmount, remBalance, payDate, payMethod, billStat); err != nil {
+			log.Printf("[Email] Failed to send payment receipt to %s: %v", targetEmail, err)
+		}
+	}()
 }

@@ -40,7 +40,7 @@ const BILL_CATEGORIES = [
 ];
 
 export default function FinancePage() {
-  const { members, workshops, bills, payments, addBill, addBatchBills, removeBill, recordPayment, notify } = useAssociation();
+  const { members, workshops, bills, payments, addBill, addBatchBills, removeBill, recordMemberPayment, notify } = useAssociation();
   const { user } = useAuth();
   const isChairman = user?.role === "Chairman";
   const [dialog, setDialog] = useState("");
@@ -70,7 +70,7 @@ export default function FinancePage() {
   const [allocations, setAllocations] = useState({}); // { [memberId]: { amount: number, email: string, phone: string } }
 
   // Payment form state
-  const [paymentBillId, setPaymentBillId] = useState("");
+  const [paymentMemberId, setPaymentMemberId] = useState("");
   const [paymentEmail, setPaymentEmail] = useState("");
   const [paymentPhone, setPaymentPhone] = useState("");
 
@@ -93,10 +93,15 @@ export default function FinancePage() {
   };
 
   // Sync payment dialog bill selection
-  const handlePaymentBillChange = (billId) => {
-    setPaymentBillId(billId);
-    const b = visibleBills.find((item) => item.id === billId);
-    const m = members.find((item) => item.id === b?.memberId);
+  // A member's cumulative balance: everything still owed across all their open bills.
+  const memberOwed = (memberId) =>
+    billTotals(bills.filter((bill) => bill.memberId === memberId && billIsOpen(bill))).outstanding;
+  const membersWhoOwe = members.filter((member) => memberOwed(member.id) > 0);
+  const paymentOwed = paymentMemberId ? memberOwed(paymentMemberId) : 0;
+
+  const handlePaymentMemberChange = (memberId) => {
+    setPaymentMemberId(memberId);
+    const m = members.find((item) => item.id === memberId);
     if (m) {
       setPaymentEmail(m.email || "");
       setPaymentPhone(m.phone || "");
@@ -255,9 +260,8 @@ export default function FinancePage() {
   }, [selectedMemberIds, allocations, selectedCategoryList.length, selectedCategoriesTotal]);
 
   const openPaymentDialog = () => {
-    const firstOpenBill = visibleBills.find(billIsOpen);
-    const firstMember = members.find((item) => item.id === firstOpenBill?.memberId);
-    setPaymentBillId(firstOpenBill?.id || "");
+    const firstMember = members.find((item) => memberOwed(item.id) > 0);
+    setPaymentMemberId(firstMember?.id || "");
     setPaymentEmail(firstMember?.email || "");
     setPaymentPhone(firstMember?.phone || "");
     setDialog("payment");
@@ -380,13 +384,13 @@ export default function FinancePage() {
   const makePayment = async (event) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    const targetBillId = paymentBillId || String(form.get("billId"));
+    const targetMemberId = paymentMemberId || String(form.get("memberId"));
     const targetAmount = Number(form.get("amount"));
     const targetMethod = String(form.get("method"));
     const targetEmail = String(form.get("memberEmail") || paymentEmail).trim();
     const targetPhone = String(form.get("memberPhone") || paymentPhone).trim();
 
-    const saved = await recordPayment(targetBillId, targetAmount, targetMethod, targetEmail, targetPhone);
+    const saved = await recordMemberPayment(targetMemberId, targetAmount, targetMethod, targetEmail, targetPhone);
     if (saved) setDialog("");
   };
 
@@ -1144,27 +1148,34 @@ export default function FinancePage() {
           onClose={() => setDialog("")}
         >
           <form onSubmit={makePayment} className="space-y-4">
-            <FormField label="Open bill" hint="(Required)">
+            <FormField label="Member" hint="(Required)">
               <select
-                name="billId"
-                value={paymentBillId}
-                onChange={(e) => handlePaymentBillChange(e.target.value)}
+                name="memberId"
+                value={paymentMemberId}
+                onChange={(e) => handlePaymentMemberChange(e.target.value)}
                 required
                 className={inputClass}
               >
                 <option value="" disabled>
-                  Select an open bill
+                  Select a member
                 </option>
-                {visibleBills
-                  .filter(billIsOpen)
-                  .map((bill) => (
-                    <option key={bill.id} value={bill.id}>
-                      {bill.id} · {members.find((member) => member.id === bill.memberId)?.name} ·{" "}
-                      {currency(billBalance(bill))} due
-                    </option>
-                  ))}
+                {membersWhoOwe.map((member) => (
+                  <option key={member.id} value={member.id}>
+                    {member.name} · {member.memberNo || member.id}
+                  </option>
+                ))}
               </select>
             </FormField>
+
+            {paymentMemberId && (
+              <div className="rounded-xl border border-amber-200 bg-amber-50 p-4">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-amber-800">Cumulative balance owed</p>
+                <p className="mt-1 text-2xl font-bold text-ink">{currency(paymentOwed)}</p>
+                <p className="mt-1 text-[11px] text-amber-900/80">
+                  Payments are applied to the oldest open bill first, then the next.
+                </p>
+              </div>
+            )}
 
             {/* Email & Phone input box */}
             <div className="rounded-xl border border-emerald-200/80 bg-emerald-50/50 p-4 space-y-3">
@@ -1212,6 +1223,7 @@ export default function FinancePage() {
                   required
                   type="number"
                   min="0.01"
+                  max={paymentOwed || undefined}
                   step="0.01"
                   className={inputClass}
                   placeholder="250"

@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { createInitialData, initialData } from "../data/initial-data";
 import { createReceiptNumber, makeId } from "../utils/format";
-import { billBalance } from "../utils/finance";
+import { billBalance, billIsOpen } from "../utils/finance";
 import { api } from "../services/api";
 import { useAuth } from "./AuthProvider";
 
@@ -362,6 +362,31 @@ export function AssociationProvider({ children }) {
     }
   }, [data.payments, notify, refreshData]);
 
+  // Pays a member's cumulative balance; the backend spreads it over open bills, oldest first.
+  const recordMemberPayment = useCallback(async (memberId, amount, method, memberEmail = "", memberPhone = "") => {
+    const owed = data.bills
+      .filter((item) => item.memberId === memberId && billIsOpen(item))
+      .reduce((sum, item) => sum + billBalance(item), 0);
+    if (amount <= 0 || amount > owed + 0.001) {
+      notify("Payment not recorded", "Enter an amount within the member's outstanding balance.");
+      return false;
+    }
+    try {
+      const res = await api.recordMemberPayment(memberId, amount, method, memberEmail, memberPhone);
+      const first = res?.data?.payments?.[0];
+      const count = res?.data?.payments?.length || 0;
+      const notice = memberEmail
+        ? `Receipt ${first?.receiptNo || ""} sent to ${memberEmail}.`
+        : `Receipt ${first?.receiptNo || ""} saved to database.`;
+      notify("Payment recorded", `${notice} Applied to ${count} bill${count === 1 ? "" : "s"}.`);
+      await refreshData();
+      return true;
+    } catch (err) {
+      notify("Payment error", err.message);
+      return false;
+    }
+  }, [data.bills, notify, refreshData]);
+
   const recordPayment = useCallback(async (billId, amount, method, memberEmail = "", memberPhone = "") => {
     const bill = data.bills.find((item) => item.id === billId);
     if (!bill || amount <= 0 || amount > billBalance(bill)) {
@@ -514,6 +539,7 @@ export function AssociationProvider({ children }) {
       addBatchBills,
       removeBill,
       recordPayment,
+      recordMemberPayment,
       addPlot,
       updatePlot,
       removePlot,
@@ -551,6 +577,7 @@ export function AssociationProvider({ children }) {
       addBatchBills,
       removeBill,
       recordPayment,
+      recordMemberPayment,
       addPlot,
       updatePlot,
       removePlot,

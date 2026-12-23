@@ -137,3 +137,25 @@ func (h *Handler) GetSummary(c *gin.Context) {
 	}
 	response.Success(c, http.StatusOK, "Finance summary calculated", data)
 }
+
+// RecordMemberPayment handles POST /finance/payments/member: one payment against a member's cumulative balance.
+func (h *Handler) RecordMemberPayment(c *gin.Context) {
+	var input RecordMemberPaymentDTO
+	if err := c.ShouldBindJSON(&input); err != nil {
+		response.BadRequest(c, "Invalid input", err.Error())
+		return
+	}
+
+	data, err := h.service.RecordMemberPayment(c.Request.Context(), input)
+	if err != nil {
+		var appErr *appErrors.AppError
+		if errors.As(err, &appErr) {
+			response.Error(c, appErr.StatusCode, appErr.Message, nil)
+			return
+		}
+		response.InternalServerError(c, err.Error())
+		return
+	}
+
+	response.Success(c, http.StatusCreated, "Payment recorded against member balance", data)
+}

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math"
 
 	appErrors "garages-zone5-backend/internal/platform/errors"
 
@@ -25,6 +26,9 @@ type Repository interface {
 
 	// RecordPaymentTx records a payment and applies it to the bill in one transaction.
 	RecordPaymentTx(ctx context.Context, billID string, amount float64, method, date string) (*Bill, *Payment, error)
+	// RecordMemberPaymentTx spreads one payment over a member's open bills, oldest first.
+	// It returns the payments created and the member's balance left afterwards.
+	RecordMemberPaymentTx(ctx context.Context, memberID string, amount float64, method, date string) ([]Payment, float64, error)
 }
 
 type repository struct {
@@ -161,4 +165,84 @@ func (r *repository) RecordPaymentTx(ctx context.Context, billID string, amount 
 		return nil, nil, err
 	}
 	return &outBill, &outPayment, nil
+}
+
+func (r *repository) RecordMemberPaymentTx(ctx context.Context, memberID string, amount float64, method, date string) ([]Payment, float64, error) {
+	var outPayments []Payment
+	var remainingAfter float64
+
+	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		var bills []Bill
+		if err := tx.Where("member_id = ?", memberID).
+			Order("issued ASC, created_at ASC, id ASC").Find(&bills).Error; err != nil {
+			return err
+		}
+
+		var open []Bill
+		var totalRemaining float64
+		for _, b := range bills {
+			rem := roundMoney(b.Amount - b.Paid)
+			if rem > 0 {
+				open = append(open, b)
+				totalRemaining = roundMoney(totalRemaining + rem)
+			}
+		}
+		if len(open) == 0 {
+			return appErrors.NewBadRequestError("this member has no outstanding bills")
+		}
+		if amount > totalRemaining {
+			return appErrors.NewBadRequestError(fmt.Sprintf("payment amount must be between 0.01 and the member's outstanding balance (%.2f)", totalRemaining))
+		}
+
+		var count int64
+		if err := tx.Model(&Payment{}).Count(&count).Error; err != nil {
+			return err
+		}
+		nextReceipt := count + 1
+
+		left := amount
+		for _, b := range open {
+			if left <= 0 {
+				break
+			}
+			rem := roundMoney(b.Amount - b.Paid)
+			take := roundMoney(math.Min(rem, left))
+			newPaid := roundMoney(b.Paid + take)
+			newStatus := billStatus(b.Amount, newPaid, b.Due, date)
+
+			res := tx.Model(&Bill{}).
+				Where("id = ? AND version = ?", b.ID, b.Version).
+				Updates(map[string]interface{}{"paid": newPaid, "status": newStatus, "version": b.Version + 1})
+			if res.Error != nil {
+				return res.Error
+			}
+			if res.RowsAffected != 1 {
+				return ErrConcurrentUpdate
+			}
+
+			payment := Payment{
+				ID:           newID("PAY"),
+				ReceiptNo:    fmt.Sprintf("REC-%04d", nextReceipt),
+				BillID:       b.ID,
+				MemberID:     b.MemberID,
+				Amount:       take,
+				Date:         date,
+				Method:       method,
+				Verification: "Verified Record",
+			}
+			nextReceipt++
+			if err := tx.Create(&payment).Error; err != nil {
+				return err
+			}
+			outPayments = append(outPayments, payment)
+			left = roundMoney(left - take)
+		}
+
+		remainingAfter = roundMoney(totalRemaining - amount)
+		return nil
+	})
+	if err != nil {
+		return nil, 0, err
+	}
+	return outPayments, remainingAfter, nil
 }

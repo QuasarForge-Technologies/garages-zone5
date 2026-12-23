@@ -109,3 +109,18 @@ func ToPaymentDTOList(list []Payment) []PaymentDTO {
 	}
 	return res
 }
+
+// RecordMemberPaymentDTO pays against a member's cumulative balance across all open bills.
+type RecordMemberPaymentDTO struct {
+	MemberID    string  `json:"memberId" binding:"required"`
+	Amount      float64 `json:"amount" binding:"required,gt=0"`
+	Method      string  `json:"method" binding:"required"`
+	MemberEmail string  `json:"memberEmail"`
+	MemberPhone string  `json:"memberPhone"`
+}
+
+// MemberPaymentResultDTO lists the payments created (one per bill they touched) and the remaining balance.
+type MemberPaymentResultDTO struct {
+	Payments    []PaymentDTO `json:"payments"`
+	Outstanding float64      `json:"outstanding"`
+}

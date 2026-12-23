@@ -99,6 +99,11 @@ export const api = {
   createBatchBills: (data) => request("/finance/bills/batch", { method: "POST", body: JSON.stringify(data) }),
   deleteBill: (id) => request(`/finance/bills/${id}`, { method: "DELETE" }),
   getPayments: () => request("/finance/payments"),
+  recordMemberPayment: (memberId, amount, method, memberEmail = "", memberPhone = "") =>
+    request("/finance/payments/member", {
+      method: "POST",
+      body: JSON.stringify({ memberId, amount, method, memberEmail, memberPhone }),
+    }),
   recordPayment: (billId, amount, method, memberEmail = "", memberPhone = "") =>
     request("/finance/payments", {
       method: "POST",

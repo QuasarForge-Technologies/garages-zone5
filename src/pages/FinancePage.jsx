@@ -19,6 +19,7 @@ import {
   Users,
   Wallet,
   X,
+Printer
 } from "lucide-react";
 import { useAuth } from "../hooks/AuthProvider";
 import { useAssociation } from "../hooks/AssociationProvider";
@@ -46,6 +47,8 @@ export default function FinancePage() {
   const [dialog, setDialog] = useState("");
   const [deletingBill, setDeletingBill] = useState(null);
   const [printPayment, setPrintPayment] = useState(null);
+  const [printStatement, setPrintStatement] = useState(null); // { memberId } where memberId is "all" or a member id
+  const [statementMemberId, setStatementMemberId] = useState("all");
 
   // Bill creation form mode and state
   const [billMode, setBillMode] = useState("multi"); // "multi" | "single"
@@ -398,6 +401,13 @@ export default function FinancePage() {
     if (saved) setDialog("");
   };
 
+  const printStatementNow = () => {
+    setPrintStatement({ memberId: statementMemberId });
+    setDialog("");
+    document.body.classList.add("printing");
+    window.setTimeout(() => window.print(), 80);
+  };
+
   const printReceipt = (payment) => {
     setPrintPayment(payment);
     document.body.classList.add("printing");
@@ -408,6 +418,7 @@ export default function FinancePage() {
     const reset = () => {
       document.body.classList.remove("printing");
       setPrintPayment(null);
+      setPrintStatement(null);
     };
     window.addEventListener("afterprint", reset);
     return () => window.removeEventListener("afterprint", reset);
@@ -505,6 +516,16 @@ export default function FinancePage() {
         description="Manage membership dues, levies, rent, other charges and payment records."
         action={
           <>
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setStatementMemberId("all");
+                setDialog("statement");
+              }}
+            >
+              <Printer size={15} />
+              Print statement
+            </Button>
             <Button
               variant="secondary"
               onClick={openBillDialog}
@@ -1271,6 +1292,115 @@ export default function FinancePage() {
           }}
         />
       )}
+
+      {dialog === "statement" && (
+        <Dialog
+          title="Print statement"
+          description="Choose a member to print their bills, payments and balance, or print all bills."
+          onClose={() => setDialog("")}
+        >
+          <div className="space-y-4">
+            <FormField label="Statement for">
+              <select value={statementMemberId} onChange={(e) => setStatementMemberId(e.target.value)} className={inputClass}>
+                <option value="all">All members (every bill)</option>
+                {members.map((member) => (
+                  <option key={member.id} value={member.id}>
+                    {member.name} · {member.memberNo}
+                  </option>
+                ))}
+              </select>
+            </FormField>
+            <div className="flex justify-end gap-2 border-t border-slate-100 pt-4">
+              <Button type="button" variant="secondary" onClick={() => setDialog("")}>
+                Cancel
+              </Button>
+              <Button type="button" onClick={printStatementNow}>
+                <Printer size={15} />
+                Print
+              </Button>
+            </div>
+          </div>
+        </Dialog>
+      )}
+
+      {printStatement &&
+        createPortal(
+          (() => {
+            const forAll = printStatement.memberId === "all";
+            const member = members.find((item) => item.id === printStatement.memberId);
+            const statementBills = bills.filter((bill) => forAll || bill.memberId === printStatement.memberId);
+            const statementPayments = payments.filter((payment) => forAll || payment.memberId === printStatement.memberId);
+            const totals = billTotals(statementBills);
+            return (
+              <section className="print-receipt mx-auto hidden max-w-3xl border-2 border-slate-800 p-10 text-slate-900">
+                <div className="border-b-2 border-slate-800 pb-5 text-center">
+                  <img src="/gnag-zone5-logo.jpg" alt="GNAG Zone 5" className="mx-auto mb-3 h-16 w-16 object-contain" />
+                  <h1 className="text-xl font-bold">GNAG/GAR-ZONE 5 OFANKOR</h1>
+                  <p className="text-sm">Zone 5 · Ghana</p>
+                </div>
+                <div className="py-5 text-center">
+                  <h2 className="text-lg font-bold uppercase tracking-widest">
+                    {forAll ? "Bills & charges statement" : "Member statement"}
+                  </h2>
+                  <p className="mt-2 text-sm">
+                    {forAll ? "All members" : `${member?.name ?? "Member"} · ${member?.memberNo ?? ""}`}
+                  </p>
+                  <p className="text-xs text-slate-500">Printed {dateLabel(new Date().toISOString().slice(0, 10))}</p>
+                </div>
+
+                <table className="w-full border-collapse text-xs">
+                  <thead>
+                    <tr className="border-b border-slate-800 text-left">
+                      <th className="py-2">Bill</th>
+                      <th className="py-2">Due</th>
+                      <th className="py-2 text-right">Billed</th>
+                      <th className="py-2 text-right">Paid</th>
+                      <th className="py-2 text-right">Balance</th>
+                      <th className="py-2">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {statementBills.map((bill) => (
+                      <tr key={bill.id} className="border-b border-slate-200">
+                        <td className="py-2">{bill.description}{forAll ? ` · ${bill.memberName}` : ""}</td>
+                        <td className="py-2">{dateLabel(bill.due)}</td>
+                        <td className="py-2 text-right">{currency(bill.amount)}</td>
+                        <td className="py-2 text-right">{currency(bill.paid)}</td>
+                        <td className="py-2 text-right">{currency(billBalance(bill))}</td>
+                        <td className="py-2">{bill.status}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+
+                <div className="mt-5 space-y-1 border-t border-slate-800 pt-4 text-sm">
+                  <div className="flex justify-between"><span>Total billed</span><strong>{currency(totals.billed)}</strong></div>
+                  <div className="flex justify-between"><span>Total paid</span><strong>{currency(totals.collected)}</strong></div>
+                  <div className="flex justify-between text-base"><span>Balance outstanding</span><strong>{currency(totals.outstanding)}</strong></div>
+                </div>
+
+                {!forAll && statementPayments.length > 0 && (
+                  <div className="mt-6">
+                    <p className="mb-2 text-xs font-bold uppercase tracking-wider">Payments received</p>
+                    <table className="w-full border-collapse text-xs">
+                      <tbody>
+                        {statementPayments.map((payment) => (
+                          <tr key={payment.id} className="border-b border-slate-200">
+                            <td className="py-1.5 font-mono">{payment.receiptNo}</td>
+                            <td className="py-1.5">{dateLabel(payment.date)}</td>
+                            <td className="py-1.5">{payment.method}</td>
+                            <td className="py-1.5 text-right">{currency(payment.amount)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </section>
+            );
+          })(),
+          document.body
+        )}
 
       {printPayment &&
         createPortal(

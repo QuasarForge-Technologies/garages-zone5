@@ -47,6 +47,7 @@ export default function FinancePage() {
   const [dialog, setDialog] = useState("");
   const [deletingBill, setDeletingBill] = useState(null);
   const [printPayment, setPrintPayment] = useState(null);
+  const [openMemberKey, setOpenMemberKey] = useState("");
   const [printStatement, setPrintStatement] = useState(null); // { memberId } where memberId is "all" or a member id
   const [statementMemberId, setStatementMemberId] = useState("all");
 
@@ -79,6 +80,38 @@ export default function FinancePage() {
   const [paymentPhone, setPaymentPhone] = useState("");
 
   const visibleBills = bills;
+
+  const cents = (value) => Math.round(value * 100) / 100;
+  // One row per member: their cumulative balance across all bills. Bills with no member link group by name.
+  const memberKeyOf = (bill) => bill.memberId || `name:${bill.memberName || "Unknown"}`;
+  const memberBalances = useMemo(() => {
+    const groups = new Map();
+    for (const bill of visibleBills) {
+      const key = memberKeyOf(bill);
+      const member = members.find((item) => item.id === bill.memberId);
+      if (!groups.has(key)) {
+        groups.set(key, {
+          key,
+          name: member?.name ?? bill.memberName ?? "Member",
+          memberNo: member?.memberNo ?? "",
+          billCount: 0,
+          billed: 0,
+          paid: 0,
+          owed: 0,
+          nextDue: "",
+        });
+      }
+      const g = groups.get(key);
+      g.billCount += 1;
+      g.billed = cents(g.billed + bill.amount);
+      g.paid = cents(g.paid + bill.paid);
+      g.owed = cents(g.owed + billBalance(bill));
+      if (billIsOpen(bill) && (!g.nextDue || bill.due < g.nextDue)) g.nextDue = bill.due;
+    }
+    return [...groups.values()].sort((a, b) => b.owed - a.owed || a.name.localeCompare(b.name));
+  }, [visibleBills, members]);
+  const openMember = memberBalances.find((item) => item.key === openMemberKey);
+  const openMemberBills = openMember ? visibleBills.filter((bill) => memberKeyOf(bill) === openMember.key) : [];
   const searchableBills = visibleBills.map((bill) => ({
     ...bill,
     memberName: members.find((member) => member.id === bill.memberId)?.name ?? bill.memberName ?? "",
@@ -569,12 +602,47 @@ export default function FinancePage() {
       </div>
       <div id="bills-register"><Panel title="Bills & charges" description="Membership dues, levies, rent and other association charges.">
         <DataTable
-          rows={searchableBills}
-          columns={columns}
-          searchFields={["id", "category", "description", "memberName"]}
-          statusKey="status"
-          statusOptions={["Pending", "Partially paid", "Paid", "Overdue"]}
-          emptyText="No bills match this view."
+          rows={memberBalances}
+          columns={[
+            {
+              key: "name",
+              label: "Member",
+              sortable: true,
+              render: (row) => (
+                <>
+                  <p className="font-semibold text-ink">{row.name}</p>
+                  {row.memberNo && <p className="mt-1 text-[10px] text-slate-400">{row.memberNo}</p>}
+                </>
+              ),
+            },
+            { key: "billCount", label: "Bills", sortable: true },
+            { key: "billed", label: "Billed", sortable: true, render: (row) => currency(row.billed) },
+            { key: "paid", label: "Paid", sortable: true, render: (row) => currency(row.paid) },
+            {
+              key: "owed",
+              label: "Cumulative owed",
+              sortable: true,
+              render: (row) => <span className="font-semibold">{currency(row.owed)}</span>,
+            },
+            {
+              key: "status",
+              label: "Status",
+              sortable: true,
+              sortValue: (row) => (row.owed > 0 ? "Owes" : "Settled"),
+              render: (row) => <Badge tone={row.owed > 0 ? "amber" : "green"}>{row.owed > 0 ? "Owes" : "Settled"}</Badge>,
+            },
+            {
+              key: "actions",
+              label: "",
+              render: (row) => (
+                <Button variant="quiet" className="min-h-8 px-2 text-xs" onClick={() => { setOpenMemberKey(row.key); setDialog("member-bills"); }}>
+                  View bills
+                </Button>
+              ),
+            },
+          ]}
+          searchFields={["name", "memberNo"]}
+          emptyText="No members or charges yet."
         />
       </Panel></div>
       <div className="mt-5" id="transaction-history">
@@ -1291,6 +1359,24 @@ export default function FinancePage() {
             setDeletingBill(null);
           }}
         />
+      )}
+
+      {dialog === "member-bills" && openMember && (
+        <Dialog
+          title={`Bills · ${openMember.name}`}
+          description={`Cumulative owed: ${currency(openMember.owed)}. Each bill is listed below.`}
+          onClose={() => setDialog("")}
+        >
+          <DataTable
+            rows={openMemberBills}
+            columns={columns}
+            searchFields={["id", "category", "description"]}
+            statusKey="status"
+            statusOptions={["Pending", "Partially paid", "Paid", "Overdue"]}
+            emptyText="No bills for this member."
+            pageSize={6}
+          />
+        </Dialog>
       )}
 
       {dialog === "statement" && (

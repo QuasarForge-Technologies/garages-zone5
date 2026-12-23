@@ -1434,35 +1434,35 @@ export default function FinancePage() {
                   <p className="text-xs text-slate-500">Printed {dateLabel(new Date().toISOString().slice(0, 10))}</p>
                 </div>
 
-                <table className="w-full border-collapse text-xs">
-                  <thead>
-                    <tr className="border-b border-slate-800 text-left">
-                      <th className="py-2">Bill</th>
-                      <th className="py-2">Due</th>
-                      <th className="py-2 text-right">Billed</th>
-                      <th className="py-2 text-right">Paid</th>
-                      <th className="py-2 text-right">Balance</th>
-                      <th className="py-2">Status</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {statementBills.map((bill) => (
-                      <tr key={bill.id} className="border-b border-slate-200">
-                        <td className="py-2">{bill.description}{forAll ? ` · ${bill.memberName}` : ""}</td>
-                        <td className="py-2">{dateLabel(bill.due)}</td>
-                        <td className="py-2 text-right">{currency(bill.amount)}</td>
-                        <td className="py-2 text-right">{currency(bill.paid)}</td>
-                        <td className="py-2 text-right">{currency(billBalance(bill))}</td>
-                        <td className="py-2">{bill.status}</td>
+                {forAll ? (
+                  <table className="w-full border-collapse text-xs">
+                    <thead>
+                      <tr className="border-b border-slate-800 text-left">
+                        <th className="py-2">Member</th>
+                        <th className="py-2">Member no.</th>
+                        <th className="py-2 text-right">Billed</th>
+                        <th className="py-2 text-right">Paid</th>
+                        <th className="py-2 text-right">Cumulative owed</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody>
+                      {memberBalances.map((row) => (
+                        <tr key={row.key} className="border-b border-slate-200">
+                          <td className="py-2">{row.name}</td>
+                          <td className="py-2">{row.memberNo || "—"}</td>
+                          <td className="py-2 text-right">{currency(row.billed)}</td>
+                          <td className="py-2 text-right">{currency(row.paid)}</td>
+                          <td className="py-2 text-right font-semibold">{currency(row.owed)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                ) : null}
 
                 <div className="mt-5 space-y-1 border-t border-slate-800 pt-4 text-sm">
                   <div className="flex justify-between"><span>Total billed</span><strong>{currency(totals.billed)}</strong></div>
                   <div className="flex justify-between"><span>Total paid</span><strong>{currency(totals.collected)}</strong></div>
-                  <div className="flex justify-between text-base"><span>Balance outstanding</span><strong>{currency(totals.outstanding)}</strong></div>
+                  <div className="flex justify-between text-base"><span>Cumulative balance owed</span><strong>{currency(totals.outstanding)}</strong></div>
                 </div>
 
                 {!forAll && statementPayments.length > 0 && (
@@ -1509,12 +1509,25 @@ export default function FinancePage() {
                 <span>Member number</span>
                 <strong>{members.find((member) => member.id === printPayment.memberId)?.memberNo ?? "—"}</strong>
               </div>
-              <div className="flex justify-between">
-                <span>Bill</span>
-                <strong>
-                  {bills.find((bill) => bill.id === printPayment.billId)?.description ?? "Association charge"}
-                </strong>
-              </div>
+              {printPayment.memberId ? (
+                <>
+                  <div className="flex justify-between">
+                    <span>Balance owed before this payment</span>
+                    <strong>{currency(memberOwed(printPayment.memberId) + printPayment.amount)}</strong>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Balance owed after this payment</span>
+                    <strong>{currency(memberOwed(printPayment.memberId))}</strong>
+                  </div>
+                </>
+              ) : (
+                <div className="flex justify-between">
+                  <span>Bill</span>
+                  <strong>
+                    {bills.find((bill) => bill.id === printPayment.billId)?.description ?? "Association charge"}
+                  </strong>
+                </div>
+              )}
               <div className="flex justify-between">
                 <span>Payment date</span>
                 <strong>{dateLabel(printPayment.date)}</strong>

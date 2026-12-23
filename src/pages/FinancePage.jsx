@@ -1511,14 +1511,25 @@ export default function FinancePage() {
               </div>
               {printPayment.memberId ? (
                 <>
-                  <div className="flex justify-between">
-                    <span>Balance owed before this payment</span>
-                    <strong>{currency(memberOwed(printPayment.memberId) + printPayment.amount)}</strong>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>Balance owed after this payment</span>
-                    <strong>{currency(memberOwed(printPayment.memberId))}</strong>
-                  </div>
+                  {(() => {
+                    const t = billTotals(bills.filter((bill) => bill.memberId === printPayment.memberId));
+                    return (
+                      <>
+                        <div className="flex justify-between">
+                          <span>Total to pay (all bills)</span>
+                          <strong>{currency(t.billed)}</strong>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>Total paid so far</span>
+                          <strong>{currency(t.collected)}</strong>
+                        </div>
+                        <div className="flex justify-between text-base">
+                          <span>Balance left</span>
+                          <strong>{currency(t.outstanding)}</strong>
+                        </div>
+                      </>
+                    );
+                  })()}
                 </>
               ) : (
                 <div className="flex justify-between">

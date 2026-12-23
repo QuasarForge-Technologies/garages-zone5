@@ -42,8 +42,11 @@ func TestMemberPaymentSpreadsAcrossBillsOldestFirst(t *testing.T) {
 	var res struct {
 		Data struct {
 			Payments []struct {
-				BillID string  `json:"billId"`
-				Amount float64 `json:"amount"`
+				BillID      string   `json:"billId"`
+				Amount      float64  `json:"amount"`
+				TotalBilled *float64 `json:"totalBilled"`
+				TotalPaid   *float64 `json:"totalPaid"`
+				BalanceLeft *float64 `json:"balanceLeft"`
 			} `json:"payments"`
 			Outstanding float64 `json:"outstanding"`
 		} `json:"data"`
@@ -58,6 +61,12 @@ func TestMemberPaymentSpreadsAcrossBillsOldestFirst(t *testing.T) {
 	}
 	if res.Data.Payments[1].BillID != billIDs[1] || res.Data.Payments[1].Amount != 20 {
 		t.Fatalf("second payment should put 20 on the newer bill, got %+v", res.Data.Payments[1])
+	}
+	// The receipt totals are frozen at payment time: 150 billed, 120 paid, 30 left.
+	for i, p := range res.Data.Payments {
+		if p.TotalBilled == nil || *p.TotalBilled != 150 || p.TotalPaid == nil || *p.TotalPaid != 120 || p.BalanceLeft == nil || *p.BalanceLeft != 30 {
+			t.Fatalf("payment %d snapshot wrong: billed=%v paid=%v left=%v", i, p.TotalBilled, p.TotalPaid, p.BalanceLeft)
+		}
 	}
 	if res.Data.Outstanding != 30 {
 		t.Fatalf("outstanding = %v, want 30", res.Data.Outstanding)

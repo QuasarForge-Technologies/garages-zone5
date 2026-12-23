@@ -39,14 +39,17 @@ type CreateBatchBillsDTO struct {
 }
 
 type PaymentDTO struct {
-	ID           string  `json:"id"`
-	ReceiptNo    string  `json:"receiptNo"`
-	BillID       string  `json:"billId"`
-	MemberID     string  `json:"memberId"`
-	Amount       float64 `json:"amount"`
-	Date         string  `json:"date"`
-	Method       string  `json:"method"`
-	Verification string  `json:"verification"`
+	ID           string   `json:"id"`
+	ReceiptNo    string   `json:"receiptNo"`
+	BillID       string   `json:"billId"`
+	MemberID     string   `json:"memberId"`
+	Amount       float64  `json:"amount"`
+	Date         string   `json:"date"`
+	Method       string   `json:"method"`
+	Verification string   `json:"verification"`
+	TotalBilled  *float64 `json:"totalBilled"`
+	TotalPaid    *float64 `json:"totalPaid"`
+	BalanceLeft  *float64 `json:"balanceLeft"`
 }
 
 type RecordPaymentDTO struct {
@@ -99,6 +102,9 @@ func ToPaymentDTO(p *Payment) PaymentDTO {
 		Date:         p.Date,
 		Method:       p.Method,
 		Verification: p.Verification,
+		TotalBilled:  p.TotalBilled,
+		TotalPaid:    p.TotalPaid,
+		BalanceLeft:  p.BalanceLeft,
 	}
 }
 

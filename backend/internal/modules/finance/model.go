@@ -18,14 +18,18 @@ type Bill struct {
 }
 
 type Payment struct {
-	ID           string    `gorm:"primaryKey;type:varchar(50)" json:"id"`
-	ReceiptNo    string    `gorm:"uniqueIndex;type:varchar(50);not null" json:"receiptNo"`
-	BillID       string    `gorm:"type:varchar(50);not null" json:"billId"`
-	MemberID     string    `gorm:"type:varchar(50);not null" json:"memberId"`
-	Amount       float64   `gorm:"type:decimal(12,2);not null" json:"amount"`
-	Date         string    `gorm:"type:varchar(20)" json:"date"`
-	Method       string    `gorm:"type:varchar(50)" json:"method"` // Mobile Money, Bank Transfer, Cash, Cheque
-	Verification string    `gorm:"type:varchar(100)" json:"verification"`
-	CreatedAt    time.Time `json:"created_at"`
-	UpdatedAt    time.Time `json:"updated_at"`
+	ID           string  `gorm:"primaryKey;type:varchar(50)" json:"id"`
+	ReceiptNo    string  `gorm:"uniqueIndex;type:varchar(50);not null" json:"receiptNo"`
+	BillID       string  `gorm:"type:varchar(50);not null" json:"billId"`
+	MemberID     string  `gorm:"type:varchar(50);not null" json:"memberId"`
+	Amount       float64 `gorm:"type:decimal(12,2);not null" json:"amount"`
+	Date         string  `gorm:"type:varchar(20)" json:"date"`
+	Method       string  `gorm:"type:varchar(50)" json:"method"` // Mobile Money, Bank Transfer, Cash, Cheque
+	Verification string  `gorm:"type:varchar(100)" json:"verification"`
+	// Totals as they stood when this payment was recorded, so a receipt printed later still matches.
+	TotalBilled *float64  `gorm:"type:decimal(12,2)" json:"totalBilled"`
+	TotalPaid   *float64  `gorm:"type:decimal(12,2)" json:"totalPaid"`
+	BalanceLeft *float64  `gorm:"type:decimal(12,2)" json:"balanceLeft"`
+	CreatedAt   time.Time `json:"created_at"`
+	UpdatedAt   time.Time `json:"updated_at"`
 }

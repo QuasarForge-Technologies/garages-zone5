@@ -124,6 +124,16 @@ func (r *repository) RecordPaymentTx(ctx context.Context, billID string, amount 
 			return appErrors.NewBadRequestError(fmt.Sprintf("payment amount must be between 0.01 and the remaining balance (%.2f)", remaining))
 		}
 
+		// Totals for the receipt: the member's bills (or this bill alone if it has no member), before this payment.
+		snapBills := []Bill{bill}
+		if bill.MemberID != "" {
+			snapBills = nil
+			if err := tx.Where("member_id = ?", bill.MemberID).Find(&snapBills).Error; err != nil {
+				return err
+			}
+		}
+		snapBilled, snapPaid, snapLeft := snapshotTotals(snapBills, amount)
+
 		newPaid := roundMoney(bill.Paid + amount)
 		newStatus := billStatus(bill.Amount, newPaid, bill.Due, date)
 
@@ -151,6 +161,7 @@ func (r *repository) RecordPaymentTx(ctx context.Context, billID string, amount 
 			Method:       method,
 			Verification: "Verified Record",
 		}
+		setSnapshot(&payment, snapBilled, snapPaid, snapLeft)
 		if err := tx.Create(&payment).Error; err != nil {
 			return err
 		}
@@ -200,6 +211,8 @@ func (r *repository) RecordMemberPaymentTx(ctx context.Context, memberID string,
 		}
 		nextReceipt := count + 1
 
+		memberBilled, memberPaid, memberLeft := snapshotTotals(bills, amount)
+
 		left := amount
 		for _, b := range open {
 			if left <= 0 {
@@ -231,6 +244,7 @@ func (r *repository) RecordMemberPaymentTx(ctx context.Context, memberID string,
 				Verification: "Verified Record",
 			}
 			nextReceipt++
+			setSnapshot(&payment, memberBilled, memberPaid, memberLeft)
 			if err := tx.Create(&payment).Error; err != nil {
 				return err
 			}
@@ -245,4 +259,21 @@ func (r *repository) RecordMemberPaymentTx(ctx context.Context, memberID string,
 		return nil, 0, err
 	}
 	return outPayments, remainingAfter, nil
+}
+
+// snapshotTotals sums what the bills say (billed and paid) and adds the payment being recorded.
+func snapshotTotals(bills []Bill, extraPaid float64) (billed, paid, left float64) {
+	for _, b := range bills {
+		billed = roundMoney(billed + b.Amount)
+		paid = roundMoney(paid + b.Paid)
+	}
+	paid = roundMoney(paid + extraPaid)
+	left = roundMoney(billed - paid)
+	return billed, paid, left
+}
+
+func setSnapshot(p *Payment, billed, paid, left float64) {
+	p.TotalBilled = &billed
+	p.TotalPaid = &paid
+	p.BalanceLeft = &left
 }

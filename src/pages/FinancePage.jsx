@@ -1512,7 +1512,12 @@ export default function FinancePage() {
               {printPayment.memberId ? (
                 <>
                   {(() => {
-                    const t = billTotals(bills.filter((bill) => bill.memberId === printPayment.memberId));
+                    // Use the totals saved when this payment was recorded; older payments fall back to current totals.
+                    const saved = printPayment.totalBilled != null && printPayment.totalPaid != null && printPayment.balanceLeft != null;
+                    const current = billTotals(bills.filter((bill) => bill.memberId === printPayment.memberId));
+                    const t = saved
+                      ? { billed: printPayment.totalBilled, collected: printPayment.totalPaid, outstanding: printPayment.balanceLeft }
+                      : current;
                     return (
                       <>
                         <div className="flex justify-between">

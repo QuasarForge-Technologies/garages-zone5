@@ -1630,9 +1630,6 @@ export default function FinancePage() {
                 <strong>{currency(printPayment.amount)}</strong>
               </div>
             </div>
-            <p className="mt-5 text-center text-xs font-bold uppercase text-rose-700">
-              Unverified local record · not proof of payment
-            </p>
           </section>,
           document.body
         )}

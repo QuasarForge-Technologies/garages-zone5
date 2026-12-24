@@ -1568,17 +1568,17 @@ export default function FinancePage() {
 
       {printPayment &&
         createPortal(
-          <section className="print-receipt mx-auto hidden max-w-xl border-2 border-slate-800 p-10 text-slate-900">
-            <div className="border-b-2 border-slate-800 pb-5 text-center">
-              <img src="/gnag-zone5-logo.jpg" alt="GNAG Zone 5" className="mx-auto mb-3 h-16 w-16 object-contain" />
+          <section className="print-receipt mx-auto hidden max-w-xl border-2 border-slate-800 p-6 text-slate-900">
+            <div className="border-b-2 border-slate-800 pb-3 text-center">
+              <img src="/gnag-zone5-logo.jpg" alt="GNAG Zone 5" className="mx-auto mb-2 h-12 w-12 object-contain" />
               <h1 className="text-xl font-bold">GNAG/GAR-ZONE 5 OFANKOR</h1>
               <p className="text-sm">Zone 5 · Ghana</p>
             </div>
-            <div className="py-5 text-center">
+            <div className="py-3 text-center">
               <h2 className="text-lg font-bold uppercase tracking-widest">Payment entry receipt</h2>
               <p className="mt-2 font-mono text-sm">{printPayment.receiptNo}</p>
             </div>
-            <div className="space-y-3 border-y border-slate-300 py-5 text-sm">
+            <div className="space-y-2 border-y border-slate-300 py-3 text-sm">
               <div className="flex justify-between">
                 <span>Member</span>
                 <strong>{members.find((member) => member.id === printPayment.memberId)?.name ?? "Member"}</strong>

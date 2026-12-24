@@ -1650,21 +1650,21 @@ export default function FinancePage() {
                 <strong>{currency(printPayment.amount)}</strong>
               </div>
             </div>
-            <div className="mt-10 grid grid-cols-2 gap-x-10 gap-y-8 text-sm">
+            <div className="mt-6 grid grid-cols-2 gap-x-10 gap-y-4 text-sm">
               <div>
-                <div className="h-10 border-b border-slate-800" />
+                <div className="h-8 border-b border-slate-800" />
                 <p className="mt-1 text-xs">Member's signature</p>
               </div>
               <div>
-                <div className="h-10 border-b border-slate-800" />
+                <div className="h-8 border-b border-slate-800" />
                 <p className="mt-1 text-xs">Date</p>
               </div>
               <div>
-                <div className="h-10 border-b border-slate-800" />
+                <div className="h-8 border-b border-slate-800" />
                 <p className="mt-1 text-xs">Secretary's signature</p>
               </div>
               <div>
-                <div className="h-10 border-b border-slate-800" />
+                <div className="h-8 border-b border-slate-800" />
                 <p className="mt-1 text-xs">Date</p>
               </div>
             </div>

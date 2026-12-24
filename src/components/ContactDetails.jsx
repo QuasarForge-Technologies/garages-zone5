@@ -3,6 +3,7 @@ import { Mail, MapPin, Phone } from "lucide-react";
 // Official contact details for GNAG/GAR-ZONE 5 OFANKOR. Change them here only.
 export const ASSOCIATION_CONTACT = {
   phones: ["0244368822", "0591453762"],
+  secretaryPhone: "0591453762",
   address: "South Ofankor, Light Industrial Estate, Accra",
   email: "ghanagaragesgarz5@gmail.com",
 };

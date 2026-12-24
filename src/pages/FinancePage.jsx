@@ -23,6 +23,7 @@ Printer
 } from "lucide-react";
 import { useAuth } from "../hooks/AuthProvider";
 import { useAssociation } from "../hooks/AssociationProvider";
+import { ASSOCIATION_CONTACT } from "../components/ContactDetails";
 import { billBalance, billIsOpen, billTotals } from "../utils/finance";
 import { currency, dateLabel, getInitials } from "../utils/format";
 import { scrollToId } from "../utils/navigation";
@@ -1540,6 +1541,25 @@ export default function FinancePage() {
                     </table>
                   </div>
                 )}
+                <div className="mt-10 grid grid-cols-2 gap-x-10 gap-y-8 text-sm">
+                  <div>
+                    <div className="h-10 border-b border-slate-800" />
+                    <p className="mt-1 text-xs">{forAll ? "Chairman's signature" : "Member's signature"}</p>
+                  </div>
+                  <div>
+                    <div className="h-10 border-b border-slate-800" />
+                    <p className="mt-1 text-xs">Date</p>
+                  </div>
+                  <div>
+                    <div className="h-10 border-b border-slate-800" />
+                    <p className="mt-1 text-xs">Secretary's signature</p>
+                  </div>
+                  <div>
+                    <div className="h-10 border-b border-slate-800" />
+                    <p className="mt-1 text-xs">Date</p>
+                  </div>
+                </div>
+                <p className="mt-8 text-center text-xs">Secretary: {ASSOCIATION_CONTACT.secretaryPhone}</p>
               </section>
             );
           })(),
@@ -1630,6 +1650,25 @@ export default function FinancePage() {
                 <strong>{currency(printPayment.amount)}</strong>
               </div>
             </div>
+            <div className="mt-10 grid grid-cols-2 gap-x-10 gap-y-8 text-sm">
+              <div>
+                <div className="h-10 border-b border-slate-800" />
+                <p className="mt-1 text-xs">Member's signature</p>
+              </div>
+              <div>
+                <div className="h-10 border-b border-slate-800" />
+                <p className="mt-1 text-xs">Date</p>
+              </div>
+              <div>
+                <div className="h-10 border-b border-slate-800" />
+                <p className="mt-1 text-xs">Secretary's signature</p>
+              </div>
+              <div>
+                <div className="h-10 border-b border-slate-800" />
+                <p className="mt-1 text-xs">Date</p>
+              </div>
+            </div>
+            <p className="mt-8 text-center text-xs">Secretary: {ASSOCIATION_CONTACT.secretaryPhone}</p>
           </section>,
           document.body
         )}

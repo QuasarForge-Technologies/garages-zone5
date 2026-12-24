@@ -121,7 +121,7 @@ export default function MembershipRegistrationPage() {
     email: "",
     nationality: "Ghanaian",
     region: "Ashanti Region",
-    zone: "Zone 5 (Suame Magazine / Ashanti)",
+    zone: "Zone 5 (Suame Magazine)",
     homeTown: "",
     district: "Suame Municipal",
     maritalStatus: "Married",
@@ -447,7 +447,7 @@ export default function MembershipRegistrationPage() {
                   GNAG/GAR-ZONE 5 <span className="text-[#e6b94f]">OFANKOR</span>
                 </h1>
                 <p className="text-xs text-emerald-200/90 font-medium">
-                  Official Membership Registration Portal · Zone 5 Ashanti
+                  Official Membership Registration Portal · Zone 5
                 </p>
                 <ContactDetails className="mt-1 text-[11px] text-emerald-100/70" />
               </div>
@@ -606,7 +606,7 @@ export default function MembershipRegistrationPage() {
                     required
                     value={formData.homeTown}
                     onChange={(e) => updateField("homeTown", e.target.value)}
-                    placeholder="e.g. Mampong Ashanti"
+                    placeholder="e.g. Mampong"
                     className={inputClass}
                   />
                 </FormField>
